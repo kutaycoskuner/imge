@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { ANALYTICS } from '$lib/site';
+	import { base, assets } from '$app/paths';
+	import { ANALYTICS, TAB_ICON } from '$lib/site';
 	import BasicNavigation from '$lib/components/BasicNavigation.svelte';
 	import IconButtons from '$lib/components/IconButtons.svelte';
 	import SettingsOverlay from '$lib/components/SettingsOverlay.svelte';
@@ -23,6 +23,8 @@
 </script>
 
 <svelte:head>
+	<!-- tab icon: the Archrium logo, or the plain one on the keyboard site ($lib/site.ts TAB_ICON) -->
+	<link rel="icon" type="image/png" href="{assets}/{TAB_ICON}" />
 	<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg-full.js"></script>
 	<!-- analytics (archrium): counts visits on the live site only (data-domains, $lib/site.ts);
 	     none in the keyboard build, the server adds its own -->

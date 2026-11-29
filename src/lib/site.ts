@@ -23,6 +23,11 @@ export const SITE: string = __SITE__;
 /** True for the keyboard-only site: no navigation, no personal links, no analytics tag. */
 export const KEYBOARD_ONLY: boolean = SITE === 'keyboard';
 
+/** The browser tab's icon (path under static/): the Archrium logo on the full imge; the
+ *  plain default on the keyboard site, which must not point to its owner. The logo lives in
+ *  static/brand/, a folder the keyboard site's nginx doesn't serve (nginx.conf.template). */
+export const TAB_ICON: string = KEYBOARD_ONLY ? 'favicon.png' : 'brand/archrium-tab-icon.png';
+
 /** Analytics of the full imge (self-hosted Umami): the script counts visits only on its
  *  domain, so local runs are not counted. null on the keyboard site, whose tag the server
  *  adds. */
