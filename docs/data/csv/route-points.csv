@@ -1,0 +1,7 @@
+step;x;y;z;note
+1;0;0;0;start
+2;120;0;0;
+3;120;80;0;turn left
+4;60;140;15;"ramp; 15 up"
+5;0;80;15;
+6;0;0;0;back at start
