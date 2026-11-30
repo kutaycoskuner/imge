@@ -20,6 +20,7 @@ The [keyboard layout page](keyboard-layout.md) on its own, without the owner's n
 - **only the keyboard page is served**: SvelteKit still prerenders every page, so nginx serves a whitelist (the keyboard page, `/_app/`, `styles/`, `icons/`, `favicons/`, `favicon.png`, `data/keymaps/`) and answers 404 to everything else
     - the keyboard page is the site's root: `/` serves it (a `/keyboard_layout` path says nothing on a site that is only that page); the old `/keyboard_layout` address redirects there for good (301, query kept), so links shared before still work
     - a new file the keyboard page loads from `static/` needs its folder added to that whitelist
+    - the tab icon is the plain `favicon.png` (`TAB_ICON` in `src/lib/site.ts`); the full imge's Archrium logo lives in `static/brand/`, which is not in the whitelist, and the Dockerfile removes it from the image
 - **what is still yours**: the image name (`ghcr.io/kutaycoskuner/imge-keyboard`) and this repo; visitors of the site don't see them, and nothing on the site points to them
 
 ```text
@@ -109,6 +110,7 @@ Once, in the server's **private** configuration (for the homelab: homelab-privat
 
 ## Changes
 
+- 2026-11-29 — the plain tab icon on the keyboard site; the full imge's logo (`static/brand/`) neither served nor in the image
 - 2026-11-27 — the keyboard page at the site's root (`/`) instead of `/keyboard_layout`; the old address redirects to it (301)
 - 2026-11-15 — support link (e.g. Ko-fi): cup icon in the bottom-left bar, its address and label from the server's `SUPPORT_URL` / `SUPPORT_LABEL` (site-config.json), never in this repo
 - 2026-11-07 — no address or analytics of the keyboard site in this repo: the server sets `ANALYTICS_TAG` (nginx template)

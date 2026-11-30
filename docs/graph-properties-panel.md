@@ -103,7 +103,7 @@ Sections are data: `PANEL_SECTIONS` in `src/lib/components/properties/sections.t
 
 1. Write a component in `src/lib/components/properties/` that takes `export let ctx: PanelContext` (the graph, the selection, the selected nodes and the selected link, already resolved).
 2. Make every change with `graph.update((g) => operation(g, …))` using a pure function from `store.ts`, so it is undoable and testable.
-3. Use the shared classes for a consistent look: `props` (a `<dl>` of label / value rows), `prop-input`, `prop-button`, `prop-row` (a clickable row), `prop-list`, `prop-note`, `prop-faint`, `prop-subtitle`, `prop-actions`. They are styled once in `GraphPropertiesPanel.svelte`. Text and number fields that should apply on Enter / blur use `PropText.svelte`.
+3. Use the shared classes for a consistent look: `props` (a `<dl>` of label / value rows), `prop-input`, `prop-button`, `prop-row` (a clickable row), `prop-list`, `prop-note`, `prop-faint`, `prop-subtitle`, `prop-actions`. They are styled once, in `static/styles/imge.css` ("Properties panel"), so other pages can use the same look (the function plotting page does). Text and number fields that should apply on Enter / blur use `PropText.svelte`.
 4. Add an entry to `PANEL_SECTIONS`, for example for a future node type:
 
 ```ts
@@ -114,7 +114,7 @@ Sections are data: `PANEL_SECTIONS` in `src/lib/components/properties/sections.t
 
 | File | Role |
 |---|---|
-| `src/lib/components/properties/GraphPropertiesPanel.svelte` | The dock: header (title "Properties (N)", hide chevron), the folding section headers, the tab while hidden, and the shared styles of all sections. |
+| `src/lib/components/properties/GraphPropertiesPanel.svelte` | The dock: header (title "Properties (N)", hide chevron), the folding section headers, the tab while hidden. Its styles and the sections' shared classes: `static/styles/imge.css` ("Properties panel"). |
 | `src/lib/components/properties/sections.ts` | `PANEL_SECTIONS` (which sections, when), `PanelContext`, and `LINK_ARROW_LABELS` (shared with the Esc menu). |
 | `src/lib/components/properties/PropText.svelte` | Text / number field that applies on Enter or blur, Esc cancels; follows the value while not focused (so undo shows up). |
 | `src/lib/components/properties/PropsGraph.svelte`, `PropsNode.svelte`, `PropsNodeLinks.svelte`, `PropsNodes.svelte`, `PropsLink.svelte`, `PropsLinkStyle.svelte` | The sections in the table above. |
@@ -139,6 +139,7 @@ Sections are data: `PANEL_SECTIONS` in `src/lib/components/properties/sections.t
 
 ## Changes
 
+- 2026-11-30 — the panel's styles moved from the component into `static/styles/imge.css` (same look, same weight), so the function plotting page shares them
 - 2026-11-26 — sections for table nodes (Table) and graph nodes (Graph)
 
 - 2026-11-06 — the colour field (`PropColor`) is also used by the keyboard layout page's categories: `required` (no reset, an empty field goes back), `onPickStart` / `onPickEnd` (default: the graph's undo grouping), and its hex field has its own look

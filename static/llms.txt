@@ -1,0 +1,114 @@
+# imge graph files: instructions for AI tools
+
+imge is a browser graph editor (https://kutaycoskuner.github.io/imge/). A graph is one JSON file.
+To use a generated graph: save the JSON as `name.json` and drop it on the graph editor page.
+The editor checks only the format name and version, so a missing field breaks it: follow these rules exactly.
+
+## Output rules
+
+1. Answer with one JSON object only: no comments, no trailing commas, no text inside the JSON.
+2. Use format version 7 and only the fields shown below; every listed field is required unless marked optional.
+3. Ids: nodes `n1`, `n2` ...; links `l1`, `l2` ...; each unique in the file.
+4. Every link goes from a port of kind `out` (`o1`) to a port of kind `in` (`i1`) of nodes that exist.
+5. Coordinates: `position` is the node's top-left corner; x grows to the right, **y grows UP** (lower on screen = more negative y).
+
+## File skeleton
+
+```json
+{
+  "metadata": { "format": "imge-graph", "version": 7, "direction": "left-to-right" },
+  "data": { "nodes": [], "links": [] }
+}
+```
+
+`direction`: `left-to-right` (links leave nodes on the right, enter on the left) or `top-to-bottom` (leave at the bottom, enter at the top).
+
+## Node types (copy the shape exactly; change only the values)
+
+Ports for every type that has them (basic, uml-class, image, table, graph):
+`"ports": [{ "id": "i1", "kind": "in", "type": "basic", "label": "Input" }, { "id": "o1", "kind": "out", "type": "basic", "label": "Output" }]`
+
+| type | typeVersion | ports | content |
+|---|---|---|---|
+| basic | 2 | i1, o1 | `{ "name": "Text", "color": null, "shape": "square" }`; shape `square` or `circle` |
+| group | 3 | `[]` | `{ "name": "Area", "color": null, "children": ["n1", "n2"], "shape": "square", "width": 500, "height": 200 }` |
+| text | 1 | `[]` | `{ "text": "Title\nsecond line", "color": null, "scale": 1, "bold": false, "align": "left" }` |
+| table | 1 | i1, o1 | `{ "name": "Table", "showName": true, "color": null, "scale": 1, "cells": [["A", "B"], ["1", "2"]], "rowStyles": [{ "bold": true }, null], "colStyles": [null, null] }` |
+| uml-class | 2 | i1, o1 | `{ "name": "Shape", "color": null, "abstract": false, "attributes": ["- id: int"], "methods": ["+ area(): double"] }` |
+| image | 2 | i1, o1 | `{ "name": "R1", "src": "images/parts/resistor.svg", "width": 96, "height": 32, "scale": 1, "caption": "", "showCaption": true }` |
+
+- `color`: `null` (theme default) or `"#rrggbb"`. Good colours: `#0090ff` blue, `#30a46c` green, `#6e56cf` violet, `#f76b15` orange, `#e5484d` red, `#8b8d98` grey.
+- table: `rowStyles` has one entry per row, `colStyles` one per column (`null` or e.g. `{ "bold": true }`).
+- image parts: and-gate, or-gate, not-gate, battery, capacitor, diode, ground, lamp, led, resistor, switch (`images/parts/<part>.svg`).
+- A node: `{ "id": "n1", "type": "basic", "typeVersion": 2, "position": { "x": 0, "y": 0 }, "ports": [...], "content": {...} }`.
+
+## Links
+
+```json
+{ "id": "l1", "type": "basic", "name": "calls", "shape": "spline", "arrow": "forward", "line": "solid", "mark": "arrow", "route": "above",
+  "source": { "node": "n1", "port": "o1" }, "target": { "node": "n2", "port": "i1" } }
+```
+
+- `name`: optional label in the middle of the link.
+- `shape`: `spline` (curved), `line` (straight), `manhattan` (right angles; optional `"bend": 0.5`).
+- `arrow`: `forward`, `backward`, `both`, `none`.
+- `line`: `solid`, `dashed`, `dotted`.
+- `mark`: `arrow`, `open-arrow`, `triangle`, `diamond`, `filled-diamond`.
+- `route`: `above` or `below`: the side a link takes when it has to go around its nodes (cycles).
+
+## Layout principles
+
+- A basic node is about 190 wide and 55 tall (taller when its name wraps); keep names short (under about 25 characters).
+- left-to-right: columns about 260 apart in x, rows about 90 apart in y. top-to-bottom: rows about 150 apart in y, columns about 230 apart in x.
+- Put the flow's start on the left (or top) and follow the links; avoid links crossing back.
+- A group frame grows to hold its children with 64 around them: place children at least 64 inside the group's top-left corner and size `width` / `height` to fit. Groups don't overlap each other.
+- Titles and notes are `text` nodes (title: `scale` 1.8, `bold` true) above or beside the diagram, not basic nodes.
+- Never place two nodes on the same spot; leave room for link labels.
+
+## Conventions by kind of diagram
+
+- Mind map: a circle node in the middle, spline links, `arrow` `none`.
+- Flowchart / process: `manhattan` links, `forward` arrows; name branch links `yes` / `no`; rework or async steps `dashed`.
+- Architecture: services as coloured basic nodes in groups per tier; name links by protocol ("HTTPS", "SQL").
+- UML: `uml-class` nodes; inheritance: `mark` `triangle`, arrow `forward` from child to parent; realization: same with `line` `dashed`; aggregation: `diamond`; composition: `filled-diamond`; dependency: `dashed` + `open-arrow`.
+- UI wireframe: a screen is a group (e.g. 320 × 520); fields and buttons are basic nodes inside; headings are text nodes; links name the action ("tap").
+
+## Before answering, check
+
+- version 7; every node has id, type, typeVersion, position, ports, content; every link has all fields above
+- ids unique; every link's source is an existing node's `o1`, its target an existing node's `i1`
+- group `children` lists existing node ids, each node in at most one group
+- the JSON parses (no comments, no trailing commas)
+
+## Example
+
+```json
+{
+  "metadata": { "format": "imge-graph", "version": 7, "direction": "left-to-right" },
+  "data": {
+    "nodes": [
+      { "id": "n1", "type": "text", "typeVersion": 1, "position": { "x": 0, "y": 100 }, "ports": [],
+        "content": { "text": "Order flow", "color": null, "scale": 1.8, "bold": true, "align": "left" } },
+      { "id": "n2", "type": "basic", "typeVersion": 2, "position": { "x": 64, "y": -64 },
+        "ports": [{ "id": "i1", "kind": "in", "type": "basic", "label": "Input" }, { "id": "o1", "kind": "out", "type": "basic", "label": "Output" }],
+        "content": { "name": "Web shop", "color": "#0090ff", "shape": "square" } },
+      { "id": "n3", "type": "basic", "typeVersion": 2, "position": { "x": 324, "y": -64 },
+        "ports": [{ "id": "i1", "kind": "in", "type": "basic", "label": "Input" }, { "id": "o1", "kind": "out", "type": "basic", "label": "Output" }],
+        "content": { "name": "Orders API", "color": "#0090ff", "shape": "square" } },
+      { "id": "n4", "type": "group", "typeVersion": 3, "position": { "x": 0, "y": 0 }, "ports": [],
+        "content": { "name": "Frontend and API", "color": "#0090ff", "children": ["n2", "n3"], "shape": "square", "width": 580, "height": 190 } },
+      { "id": "n5", "type": "basic", "typeVersion": 2, "position": { "x": 660, "y": -64 },
+        "ports": [{ "id": "i1", "kind": "in", "type": "basic", "label": "Input" }, { "id": "o1", "kind": "out", "type": "basic", "label": "Output" }],
+        "content": { "name": "Database", "color": "#30a46c", "shape": "square" } }
+    ],
+    "links": [
+      { "id": "l1", "type": "basic", "name": "HTTPS", "shape": "spline", "arrow": "forward", "line": "solid", "mark": "arrow", "route": "above",
+        "source": { "node": "n2", "port": "o1" }, "target": { "node": "n3", "port": "i1" } },
+      { "id": "l2", "type": "basic", "name": "SQL", "shape": "spline", "arrow": "forward", "line": "dashed", "mark": "arrow", "route": "above",
+        "source": { "node": "n3", "port": "o1" }, "target": { "node": "n5", "port": "i1" } }
+    ]
+  }
+}
+```
+
+More examples: the editor's Esc menu → Examples, or https://github.com/kutaycoskuner/imge/tree/main/static/data/examples (format details: docs/graph-format.md).
