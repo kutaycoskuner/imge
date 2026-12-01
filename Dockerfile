@@ -31,8 +31,9 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 ENV SITE=keyboard
-# static/brand/ holds the Archrium logo (the full imge's tab icon): never in this image
-RUN pnpm build && rm -rf build/brand
+# static/brand/ holds the Archrium logo (the full imge's tab icon), llms.txt the instructions
+# for AI tools (it names the repository): never in this image
+RUN pnpm build && rm -rf build/brand build/llms.txt
 
 FROM nginx:stable-alpine
 # filled in at container start (ANALYTICS_TAG, SUPPORT_*) into /etc/nginx/conf.d/default.conf

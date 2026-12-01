@@ -28,6 +28,11 @@ export const KEYBOARD_ONLY: boolean = SITE === 'keyboard';
  *  static/brand/, a folder the keyboard site's nginx doesn't serve (nginx.conf.template). */
 export const TAB_ICON: string = KEYBOARD_ONLY ? 'favicon.png' : 'brand/archrium-tab-icon.png';
 
+/** Instructions for AI tools (static/llms.txt): how to build an imge graph. Linked from every
+ *  page's head and an invisible note on the full imge, so a tool given only the site's link
+ *  finds them; null on the keyboard site (the guide names the repository: not there). */
+export const AI_GUIDE = KEYBOARD_ONLY ? null : { file: 'llms.txt', url: 'https://kutaycoskuner.github.io/imge/llms.txt' };
+
 /** Analytics of the full imge (self-hosted Umami): the script counts visits only on its
  *  domain, so local runs are not counted. null on the keyboard site, whose tag the server
  *  adds. */

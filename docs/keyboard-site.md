@@ -12,6 +12,7 @@ The [keyboard layout page](keyboard-layout.md) on its own, without the owner's n
     - no links to the GitHub repository or the other projects in the bottom-left bar; the version stays
     - no analytics tag of its own; the server adds one (below)
     - a **support link** (e.g. a Ko-fi page) in the bottom-left bar, as a cup icon with its label as the tooltip, when the server has one (below)
+    - no instructions for AI tools: the full imge's `llms.txt` link and invisible note (`AI_GUIDE` in `src/lib/site.ts`) name the repository, so the keyboard build leaves them out and the Dockerfile removes `llms.txt` from the image
 - **nothing about where it runs is public**: this repo and the public image contain no address, no analytics settings and no support link of the keyboard site
     - the address: only in the server's private configuration (tunnel route, stack)
     - the analytics tag: the stack's environment variable `ANALYTICS_TAG`, which nginx inserts before `</head>` of the page when the container starts ([nginx.conf.template](../nginx.conf.template)); empty = no analytics

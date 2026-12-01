@@ -8,8 +8,10 @@
 // llms.spec.ts -- keeps the instructions for AI tools (static/llms.txt) true to the graph
 // format: its example graph loads as the current version with unique ids, links between
 // existing out / in ports and every content key its node type defines; its node type table
-// names each type's current version and content keys. A change to the format or a node type
-// that the guide doesn't follow fails here.
+// names each type's current version and content keys; the example keeps the guide's own
+// spacing rule (boxes 40 apart, group children 64 inside); every example the guide names is
+// in the editor's Examples. A change to the format, a node type or the examples that the
+// guide doesn't follow fails here.
 // Run: npm run test:unit -- --run
 // -----------------------------------------------------------------------------------------
 
@@ -17,6 +19,7 @@ import { describe, it, expect } from 'vitest';
 import guide from '../../../static/llms.txt?raw';
 import { migrateGraph, CURRENT_GRAPH_VERSION } from './migrations';
 import { nodeType, NODE_TYPES } from './node-types';
+import examples from '../../../static/data/examples/index.json';
 
 // content keys a type reads but its template leaves out (groupSize in node-types.ts)
 const OPTIONAL: Record<string, string[]> = { group: ['width', 'height'] };
@@ -47,6 +50,42 @@ describe('instructions for AI tools (static/llms.txt)', () => {
 			expect(port(l.target)?.kind, l.id).toBe('in');
 			for (const key of ['shape', 'arrow', 'line', 'mark', 'route']) expect(l, l.id).toHaveProperty(key);
 		}
+	});
+
+	it('its example keeps its own spacing rule: boxes 40 apart, group children 64 inside', () => {
+		const { graph } = migrateGraph(JSON.parse(blocks[blocks.length - 1]));
+		// the sizes the guide gives (section 6)
+		const box = (n: (typeof graph.data.nodes)[number]) => {
+			if (n.type === 'text') {
+				const lines = String(n.content.text).split('\n');
+				const s = Number(n.content.scale ?? 1);
+				return { x: n.position.x, y: n.position.y, w: Math.max(...lines.map((l) => l.length)) * 8 * s, h: lines.length * 21 * s };
+			}
+			return { x: n.position.x, y: n.position.y, w: 194, h: 60 };
+		};
+		const boxes = graph.data.nodes.filter((n) => n.type !== 'group').map(box);
+		for (let i = 0; i < boxes.length; i++)
+			for (let j = i + 1; j < boxes.length; j++) {
+				const a = boxes[i];
+				const b = boxes[j];
+				const apart = a.x + a.w + 40 <= b.x || b.x + b.w + 40 <= a.x || a.y - a.h - 40 >= b.y || b.y - b.h - 40 >= a.y;
+				expect(apart, `${i} and ${j}`).toBe(true);
+			}
+		for (const g of graph.data.nodes.filter((n) => n.type === 'group')) {
+			for (const id of g.content.children as string[]) {
+				const c = box(graph.data.nodes.find((n) => n.id === id)!);
+				expect(c.x - g.position.x, id).toBeGreaterThanOrEqual(64);
+				expect(g.position.y - c.y, id).toBeGreaterThanOrEqual(64);
+			}
+		}
+	});
+
+	it('every example it names is in the editor’s Examples', () => {
+		const table = guide.split('## 7.')[1].split('## 8.')[0];
+		const named = [...table.matchAll(/^\|[^|]+\|[^|]+\| (.+) \|$/gm)].flatMap((m) => m[1].split(/,\s(?=[A-Z])/).map((s) => s.trim())) /* not inside "{a, b, c}" */.filter((s) => s && !/^-+$/.test(s) && s !== 'example (Esc menu → Examples)');
+		const names = (examples as { examples: { name: string }[] }).examples.map((e) => e.name);
+		expect(named.length).toBeGreaterThan(10);
+		for (const n of named) expect(names.some((x) => x.startsWith(n)), n).toBe(true);
 	});
 
 	it('the skeleton and the link block parse', () => {
