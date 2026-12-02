@@ -44,7 +44,7 @@ The panel shows the sections whose condition matches the selection, top to botto
 | Nothing | Graph | File name (or "not saved yet") with the unsaved marker, direction (changes it like the Esc menu and the transpose button), number of nodes and links. |
 | One node | Node | What every node has (the node top level since graph format v6): id, type (dropdown, see below), position of the top-left corner X and Y (world units, y up; editable), the **group** it is in (a click selects the group, **Leave** takes it out), Delete node. |
 | One node of a type with a name and a colour (basic, group, UML class) | Content | Name (editable), colour (see below) and, for types that allow it, **Shape** (square / circle; see below): the type's own `content`. For a group also Width and Height. Other node types will bring their own content sections. |
-| One UML class | Attributes and methods | The Abstract class checkbox (name in italics; a note when the class has `{abstract}` methods but isn't abstract), then one field per compartment, one member per line in UML notation (`{static}` / `{abstract}` markers included), highlighted while typing, with the lines that don't follow the notation listed under the field; leaving a field saves it (see [graph-uml.md](graph-uml.md)). |
+| One UML class | Attributes and methods | The Stereotype (drawn «…» above the name; suggestions interface, enumeration, abstract, utility; a name written "«interface» X" gets an offer to move it here), the Abstract class checkbox (name in italics; a note when the class has `{abstract}` methods but isn't abstract), then one field per compartment, one member per line in UML notation (`{static}` / `{abstract}` markers included), highlighted while typing, with the lines that don't follow the notation listed under the field; leaving a field saves it (see [graph-uml.md](graph-uml.md)). |
 | One group | Contents | The nodes it holds, by label and id (a click selects one, × takes it out of the group), how to add nodes, and **Ungroup** (removes the group; what it held stays). |
 | One text node | Text | The text (several lines; saved when the field is left, Esc puts it back), colour, scale, alignment, bold (see [graph-text-and-images.md](graph-text-and-images.md)). |
 | One table node | Table | Size (rows × columns), scale, the row or column to edit with Insert above / below (left / right) and Remove, its look (text size, opacity, bold, italic, underline, alignment, colour; each can stay unset), show the name (see [graph-table-and-graph-nodes.md](graph-table-and-graph-nodes.md)). |
@@ -52,7 +52,7 @@ The panel shows the sections whose condition matches the selection, top to botto
 | One image node | Image | Name, caption with Show caption, the picture (a library part or **Upload image…**, with its size and what it adds to the file), scale. |
 | One node with ports | Ports and links | Its ports by kind (inputs, outputs, and two-way ports when it has any), by label; links coming in and going out, by the node at the other end (and the link's name); a click selects the link. |
 | Several nodes | Selection | How many nodes and how many links between them; one colour for all of them whose type has a colour (empty with "mixed" when they differ; × resets all); their labels (a click selects only that one); Delete all of them. |
-| One link | Link | Name (editable; empty removes it), id, From and To as node label · port label (a click selects the node), Delete link. |
+| One link | Link | Name (editable; empty removes it), Source end and Target end (text at each end, e.g. UML multiplicities `0..1` / `0..*` or roles, drawn past the end's mark; empty removes it, see [graph-uml.md](graph-uml.md#multiplicities-and-roles)), id, From and To as node label · port label (a click selects the node), Delete link. |
 
 Node names in lists and link ends come from the node's type (`nodeLabel(node)` in `node-types.ts`: basic and group show their name, a type without one e.g. "AND gate (n4)"), never from reading `content` directly.
 | One link | Look | Relation (a UML relation: sets line and mark in one step, shows the one the link matches or "custom", see [graph-uml.md](graph-uml.md#relations)); shape, arrow and route (the same values as <kbd>L</kbd>, <kbd>D</kbd>, <kbd>R</kbd>); mark (the shape at the end(s) arrow names) and line (solid, dashed, dotted); the corner (manhattan) or lane (link going around its nodes) position from 0 to 1, the same as dragging the highlighted segment. When the Esc menu's display override hides a link's own shape or arrow, the panel says so; route says when it isn't used. |
@@ -139,6 +139,7 @@ Sections are data: `PANEL_SECTIONS` in `src/lib/components/properties/sections.t
 
 ## Changes
 
+- 2026-12-02 — Link section: Source end and Target end; Attributes and methods: Stereotype (with the offer for an old-style name)
 - 2026-11-30 — the panel's styles moved from the component into `static/styles/imge.css` (same look, same weight), so the function plotting page shares them
 - 2026-11-26 — sections for table nodes (Table) and graph nodes (Graph)
 

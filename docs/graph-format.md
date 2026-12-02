@@ -13,7 +13,7 @@ Current version: **7**
 | `src/lib/graph/migrations.spec.ts` | Tests: every version sample upgrades to exactly the current sample; bad files are refused. |
 | `static/data/samples/graph-v<n>.json` | The same tiny graph (2 nodes, 1 link) saved in each format version, to compare versions side by side; also the test fixtures. |
 | `static/data/node-types/<type>/<type>-v<n>.json` | One sample node per node type and type version (`basic-v1`, `basic-v2`, `group-v1` to `group-v3`, `uml-class-v1`, `uml-class-v2`, `text-v1`, `image-v1`, `image-v2`, `table-v1`, `graph-v1`), with a small header (`format: "imge-node-type"`, `type`, `version`, `graphFormat`); test fixtures for the type templates. |
-| `static/data/test-node-graph.json` | Base graph the editor loads, stored as the current version: a map of the editor's own features (camera, files & menu, graph data, node types; 59 nodes (one of them a circle, three text nodes: the title, a subtitle and one in the types group, one an image, a table and an embedded graph node in the types group), 59 links; the Node color node is coloured, and a violet group "Types v1" holds the node type templates and wraps them), laid out on the half grid (node corners on multiples of 20, so snapped drags keep it aligned), each link meaning "builds on". It also shows the format at work: each branch uses a different link shape (spline, line, manhattan), "Shortcuts & key caps" takes four links into one input, links carry arrows (one both ways), one link is dashed with a hollow triangle (Link look), a cycle (Version samples → Graph format) and a self-loop (Autosave) go around their nodes, and three links have names. |
+| `static/data/test-node-graph.json` | Base graph the editor loads, stored as the current version: a map of the editor's own features (camera, files & menu, graph data, node types; 60 nodes (one of them a circle, three text nodes: the title, a subtitle and one in the types group, one an image, a table and an embedded graph node in the types group; the UmlClass node carries the stereotype «template»), 60 links; the Node color node is coloured, and a violet group "Types v1" holds the node type templates and wraps them), laid out on the half grid (node corners on multiples of 20, so snapped drags keep it aligned), each link meaning "builds on". It also shows the format at work: each branch uses a different link shape (spline, line, manhattan), "Shortcuts & key caps" takes four links into one input, links carry arrows (one both ways), one link is dashed with a hollow triangle (Link look), a cycle (Version samples → Graph format) and a self-loop (Autosave) go around their nodes, and three links have names. |
 
 ## Structure (version 7)
 
@@ -73,7 +73,7 @@ Current version: **7**
         - `label`: display name (shown as a tooltip on the port)
         - `side`: optional, where the port is drawn, relative to the reading direction: `"start"` / `"end"` (the edges links enter / leave: left / right in left-to-right) or `"above"` / `"below"` (the edges across). Set by the type's template; missing = from `kind`: in → start, out → end, any → start
     - `content`: an object whose keys the node's type defines; `{}` when the type has none
-        - uml-class: `name`, `color`, `abstract` (type version 2: `true` draws the class name in italics; missing = `false`), and `attributes` / `methods`: lists of member lines in UML notation, stored as typed (markers such as `{static}` included, see [graph-uml.md](graph-uml.md#member-markers))
+        - uml-class: `name`, `color`, `abstract` (type version 2: `true` draws the class name in italics; missing = `false`), an optional `stereotype` (the word only, e.g. `"interface"`, drawn `«interface»` above the name; added 2026-12-02 without a type version bump, like a group's `width` / `height`), and `attributes` / `methods`: lists of member lines in UML notation, stored as typed (markers such as `{static}` included, see [graph-uml.md](graph-uml.md#member-markers))
         - group (type version 2): also `children` (the ids of the nodes it holds; a node is in at most one group, groups may hold groups) and optional `width` / `height` (world units, at least 100) as its smallest size; missing = 320 × 192. The frame drawn is that rect grown to wrap the children with a 64-unit margin. A version 1 group (no `children`) holds nothing
         - basic (type version 2) and group (type version 3): also `shape`, `"square"` (the default) or `"circle"`; a node without it is a square
         - text: `text` (lines with `\n` between them), `color`, `scale` (1 = normal size), `bold`, `align` (`left` / `center` / `right`); no ports. See [graph-text-and-images.md](graph-text-and-images.md)
@@ -85,6 +85,7 @@ Current version: **7**
     - `id`: string, unique within the graph: `l1`, `l2` ...; it means nothing on purpose, so it stays the same when the link is re-routed and anything attached to it keeps track of it
     - `type`: link kind, currently always `"basic"`
     - `name`: optional label, drawn in the middle of the link
+    - `sourceLabel` / `targetLabel`: optional text at the source / target end (UML multiplicities such as `0..1` and `0..*`, role names), drawn just past the mark at that end; missing or empty = nothing drawn (added 2026-12-02 within version 7: optional, so older files look the same and an older editor ignores them; see [graph-uml.md](graph-uml.md#multiplicities-and-roles))
     - `shape`: how the link is drawn
         - `"spline"`: a curve with horizontal tangents (the default)
         - `"line"`: a straight line
@@ -245,6 +246,8 @@ Do this for every change to the file structure or to what a field means, however
 
 ## Changes
 
+- 2026-12-02 — base graph: the UmlClass node shows a stereotype («template»); a feature node "Multiplicities & stereotypes" after "UML class diagram (partly)" (60 nodes, 60 links)
+- 2026-12-02 — optional link `sourceLabel` / `targetLabel` (text at each end) and uml-class `stereotype`, within version 7 (no version bump: missing = drawn as before, an older editor ignores them)
 - 2026-11-26 — base graph: a table ("Node types at a glance") and an embedded graph node ("Graph (embedded)": Open file → Upgrade format → Draw) in the "Types v1" group, linked from "Node types" (59 nodes, 59 links)
 - 2026-11-26 — node types `table` and `graph` (template version 1 each, samples `table-v1`, `graph-v1`); no new format version: new types live in `type` / `typeVersion` / `content` ([graph-table-and-graph-nodes.md](graph-table-and-graph-nodes.md))
 

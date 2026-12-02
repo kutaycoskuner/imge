@@ -224,6 +224,34 @@ export const umlMembers = (node: GraphNode, key: 'attributes' | 'methods'): stri
 /** Whether a UML class node is abstract (content `abstract`; missing = no). */
 export const umlAbstract = (node: GraphNode): boolean => node.content.abstract === true;
 
+/** A stereotype as stored: the word only (guillemets « » or << >> typed around it are dropped). */
+export const cleanStereotype = (text: string): string =>
+	text
+		.trim()
+		.replace(/^(«|<<)\s*/, '')
+		.replace(/\s*(»|>>)$/, '')
+		.trim();
+
+/**
+ * A UML class node's stereotype (optional content `stereotype`, e.g. "interface"; drawn as
+ * «interface» above the name); '' when it has none. Optional without a version bump: a class
+ * without it looks as before, an older editor ignores it.
+ */
+export const umlStereotype = (node: GraphNode): string => (typeof node.content.stereotype === 'string' ? cleanStereotype(node.content.stereotype) : '');
+
+/** Stereotypes offered in the Properties panel (any word may be typed). */
+export const STEREOTYPE_SUGGESTIONS = ['interface', 'enumeration', 'abstract', 'utility'];
+
+/**
+ * A class name that carries its stereotype in front, the way older diagrams wrote it
+ * ("«interface» Drawable", "<<interface>> Drawable"): the two parts, or null. The panel offers
+ * to move the stereotype into its own field; nothing is changed without asking.
+ */
+export function stereotypeInName(name: string): { stereotype: string; name: string } | null {
+	const m = name.trim().match(/^(?:«\s*([^»]+?)\s*»|<<\s*([^>]+?)\s*>>)\s*(.+)$/);
+	return m ? { stereotype: (m[1] ?? m[2]).trim(), name: m[3].trim() } : null;
+}
+
 /** Smallest and largest scale of text and image nodes (content `scale`). */
 export const SCALE_MIN = 0.25;
 export const SCALE_MAX = 8;

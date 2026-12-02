@@ -41,7 +41,7 @@
 	// and `data-port-kind` (in / out / any) for the link rules.
 	import { graph, editingNodeId, renameNode, setNodeContent, isGroup, frames, captionOverride } from '$lib/graph/store';
 	import type { GraphNode } from '$lib/graph/types';
-	import { nodeLabel, nodeName, nodeColor, portSide, umlMembers, umlAbstract, nodeShape, nodeScale, nodeText, imageOf, imageCaption } from '$lib/graph/node-types';
+	import { nodeLabel, nodeName, nodeColor, portSide, umlMembers, umlAbstract, umlStereotype, nodeShape, nodeScale, nodeText, imageOf, imageCaption } from '$lib/graph/node-types';
 	import { parseAttribute, parseMethod, drawnTokens } from '$lib/graph/uml';
 	import { parseHexColor, dimColor } from '$lib/graph/color';
 	import NodeTable from './NodeTable.svelte';
@@ -66,6 +66,7 @@
 	$: at = frame ? { x: frame.x, y: frame.y } : node.position;
 	$: uml = node.type === 'uml-class';
 	$: abstract = uml && umlAbstract(node);
+	$: stereotype = uml ? umlStereotype(node) : '';
 	// content shape (basic, group): a circle is drawn round (styles .shape-circle in imge.css)
 	$: circle = nodeShape(node) === 'circle';
 	// the two member compartments, as data for one template: parsed lines (tokens + error)
@@ -237,6 +238,8 @@
 		/>
 	{:else}
 		<div class="node-title" role="presentation" on:dblclick={() => editingNodeId.set(node.id)}>
+			<!-- a UML class's stereotype, on its own line above the name (the name compartment grows) -->
+			{#if stereotype}<span class="uml-stereotype">«{stereotype}»</span>{/if}
 			{name}
 		</div>
 	{/if}

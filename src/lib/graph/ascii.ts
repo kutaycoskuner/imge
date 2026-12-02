@@ -40,7 +40,8 @@
 // -----------------------------------------------------------------------------------------
 
 import type { Graph, GraphNode, Link, LinkArrow, LinkLine, LinkMark } from './types';
-import { nodeLabel, nodeName, nodeColor, nodeShape, nodeText, portSide, umlMembers, umlAbstract, groupSize, imageCaption } from './node-types';
+import { nodeLabel, nodeName, nodeColor, nodeShape, nodeText, portSide, umlMembers, umlAbstract, umlStereotype, groupSize, imageCaption } from './node-types';
+import { endLabelText } from './link-labels';
 import { groupChildren } from './groups';
 import { tableOf, cellStyle, tableLines } from './table';
 import { graphMode, graphRef, graphNodeLabel, refPlace } from './graph-node';
@@ -153,9 +154,13 @@ function nodeBox(node: GraphNode, col: number, row: number, captions: 'show' | '
 		const name = chars(nodeName(node) || 'Class', umlAbstract(node) ? 'ascii-b ascii-i' : 'ascii-b');
 		const attributes = umlMembers(node, 'attributes').map((l) => umlLine(parseAttribute(l)));
 		const methods = umlMembers(node, 'methods').map((l) => umlLine(parseMethod(l)));
-		const inner = Math.max(10, name.length + 2, ...[...attributes, ...methods].map((t) => t.length + 2));
+		// a stereotype on its own row above the name: «interface»
+		const st = umlStereotype(node);
+		const stereo = st ? chars(`«${st}»`) : null;
+		const inner = Math.max(10, name.length + 2, (stereo?.length ?? 0) + 2, ...[...attributes, ...methods].map((t) => t.length + 2));
 		const block = (lines: Text[]) => (lines.length ? lines : [[]]).map((t) => leftAligned(t, inner));
-		const rows = [centered(name, inner), 'sep' as const, ...block(attributes), 'sep' as const, ...block(methods)];
+		const head = stereo ? [centered(stereo, inner), centered(name, inner)] : [centered(name, inner)];
+		const rows = [...head, 'sep' as const, ...block(attributes), 'sep' as const, ...block(methods)];
 		return { ...base, round: false, w: inner + 2, h: rows.length + 2, rows };
 	}
 	if (node.type === 'text') {
@@ -480,6 +485,23 @@ export function graphToAscii(g: Graph, options: { arrowOverride?: LinkArrow | nu
 		const mark: LinkMark = MARK_CHARS[link.mark] ? link.mark : 'arrow';
 		if (markAtTarget) marks.push({ p: end, ch: MARK_CHARS[mark][intoTarget], owner });
 		if (markAtSource) marks.push({ p: start, ch: MARK_CHARS[mark][intoSource], owner });
+
+		// end labels (UML multiplicities, roles): next to their end, past its mark; above a
+		// horizontal end piece reading away from the node, beside a vertical one
+		for (const [text, at, next, marked] of [
+			[endLabelText(link.sourceLabel), start, route[1], markAtSource],
+			[endLabelText(link.targetLabel), end, route[route.length - 2], markAtTarget]
+		] as const) {
+			if (!text || !next) continue;
+			const away = marked ? 2 : 1;
+			if (at.r === next.r) {
+				const dir = Math.sign(next.c - at.c) || 1;
+				const c = at.c + dir * away;
+				labels.push({ r: at.r - 1, c: dir > 0 ? c : c - length(text) + 1, text, owner });
+			} else {
+				labels.push({ r: at.r + (Math.sign(next.r - at.r) || 1) * away, c: at.c + 2, text, owner });
+			}
+		}
 
 		if (link.name) {
 			// above the longest horizontal piece, else beside the longest vertical one

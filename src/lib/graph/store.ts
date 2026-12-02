@@ -554,6 +554,8 @@ export function addLink(
 		route?: LinkRoute;
 		line?: LinkLine;
 		mark?: LinkMark;
+		sourceLabel?: string;
+		targetLabel?: string;
 	}
 ): { graph: Graph; outcome: LinkOutcome; link?: Link } {
 	const from = portOf(g, link.source);
@@ -561,7 +563,8 @@ export function addLink(
 	if (!from || !to || !CAN_LINK[from.kind].includes(to.kind)) return { graph: g, outcome: 'unknown-port' };
 	// stored from the giving to the taking end, so arrows and drawing read it one way
 	if (from.kind === 'in' || (from.kind === 'any' && to.kind === 'out')) {
-		link = { ...link, source: link.target, target: link.source };
+		// the end labels belong to their ends: they swap with them
+		link = { ...link, source: link.target, target: link.source, sourceLabel: link.targetLabel, targetLabel: link.sourceLabel };
 	}
 	if (findLink(g, link.source, link.target)) return { graph: g, outcome: 'exists' };
 
@@ -577,7 +580,9 @@ export function addLink(
 		line: link.line ?? 'solid',
 		mark: link.mark ?? 'arrow',
 		source: { ...link.source },
-		target: { ...link.target }
+		target: { ...link.target },
+		...(link.sourceLabel?.trim() ? { sourceLabel: link.sourceLabel.trim() } : {}),
+		...(link.targetLabel?.trim() ? { targetLabel: link.targetLabel.trim() } : {})
 	};
 	return {
 		graph: { ...g, data: { ...g.data, links: [...g.data.links, created] } },
@@ -593,6 +598,23 @@ export function renameLink(g: Graph, linkId: string, name: string): Graph {
 		if (l.id !== linkId) return l;
 		const { name: _old, ...rest } = l;
 		return trimmed ? { ...rest, name: trimmed } : rest;
+	});
+}
+
+/**
+ * Sets the text at one end of a link (`sourceLabel` / `targetLabel`: UML multiplicities, role
+ * names); empty removes it, so a link without end labels stays exactly as before. The same
+ * graph when nothing changes (no undo step).
+ */
+export function setLinkEndLabel(g: Graph, linkId: string, end: 'source' | 'target', text: string): Graph {
+	const key = end === 'source' ? 'sourceLabel' : 'targetLabel';
+	const trimmed = text.trim();
+	const link = g.data.links.find((l) => l.id === linkId);
+	if (!link || (link[key] ?? '') === trimmed) return g;
+	return withLinks(g, (l) => {
+		if (l.id !== linkId) return l;
+		const { [key]: _old, ...rest } = l;
+		return trimmed ? { ...rest, [key]: trimmed } : rest;
 	});
 }
 

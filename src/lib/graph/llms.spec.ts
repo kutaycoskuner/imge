@@ -16,13 +16,17 @@
 // -----------------------------------------------------------------------------------------
 
 import { describe, it, expect } from 'vitest';
-import guide from '../../../static/llms.txt?raw';
+import guideRaw from '../../../static/llms.txt?raw';
 import { migrateGraph, CURRENT_GRAPH_VERSION } from './migrations';
 import { nodeType, NODE_TYPES } from './node-types';
 import examples from '../../../static/data/examples/index.json';
 
-// content keys a type reads but its template leaves out (groupSize in node-types.ts)
-const OPTIONAL: Record<string, string[]> = { group: ['width', 'height'] };
+// the guide's text with plain line ends (a Windows checkout gives CRLF)
+const guide = guideRaw.replace(/\r\n/g, '\n');
+
+// content keys a type reads but its template leaves out: a group's frame size (groupSize), a
+// UML class's stereotype (umlStereotype; both optional, no version bump)
+const OPTIONAL: Record<string, string[]> = { group: ['width', 'height'], 'uml-class': ['stereotype'] };
 
 // the JSON blocks of the guide; the last one is the full example
 const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);

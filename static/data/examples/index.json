@@ -108,6 +108,13 @@
             "category": "Software architecture"
         },
         {
+            "name": "Geometric objects (UML)",
+            "kind": "UML class diagram with multiplicities",
+            "file": "examples/uml-geometric-objects.json",
+            "description": "An aggregation with 0..1 and 0..* at its ends (sourceLabel / targetLabel), an interface drawn «interface» above its name (stereotype), and two dashed realizations.",
+            "category": "Software architecture"
+        },
+        {
             "name": "Login sequence",
             "kind": "sequence diagram",
             "file": "examples/sequence-login.json",

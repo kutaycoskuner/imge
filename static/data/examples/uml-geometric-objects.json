@@ -1,0 +1,241 @@
+{
+    "metadata": {
+        "format": "imge-graph",
+        "version": 7,
+        "direction": "top-to-bottom"
+    },
+    "data": {
+        "nodes": [
+            {
+                "id": "n5",
+                "type": "text",
+                "typeVersion": 1,
+                "position": {
+                    "x": -360,
+                    "y": 150
+                },
+                "ports": [],
+                "content": {
+                    "text": "Geometric objects",
+                    "color": null,
+                    "scale": 1.8,
+                    "bold": true,
+                    "align": "left"
+                }
+            },
+            {
+                "id": "n6",
+                "type": "text",
+                "typeVersion": 1,
+                "position": {
+                    "x": -360,
+                    "y": 100
+                },
+                "ports": [],
+                "content": {
+                    "text": "An aggregation with multiplicities at both ends, an interface, two realizations",
+                    "color": "#8b8d98",
+                    "scale": 1,
+                    "bold": false,
+                    "align": "left"
+                }
+            },
+            {
+                "id": "n1",
+                "type": "uml-class",
+                "typeVersion": 2,
+                "position": {
+                    "x": -110,
+                    "y": 0
+                },
+                "ports": [
+                    {
+                        "id": "i1",
+                        "kind": "in",
+                        "type": "basic",
+                        "label": "Input"
+                    },
+                    {
+                        "id": "o1",
+                        "kind": "out",
+                        "type": "basic",
+                        "label": "Output"
+                    }
+                ],
+                "content": {
+                    "name": "GeometrischeObjekte",
+                    "color": null,
+                    "abstract": false,
+                    "attributes": [
+                        "- objekte: List<GeometrischesObjekt> {readOnly}"
+                    ],
+                    "methods": [
+                        "+ add(o: GeometrischesObjekt): void"
+                    ]
+                }
+            },
+            {
+                "id": "n2",
+                "type": "uml-class",
+                "typeVersion": 2,
+                "position": {
+                    "x": -20,
+                    "y": -300
+                },
+                "ports": [
+                    {
+                        "id": "i1",
+                        "kind": "in",
+                        "type": "basic",
+                        "label": "Input"
+                    },
+                    {
+                        "id": "o1",
+                        "kind": "out",
+                        "type": "basic",
+                        "label": "Output"
+                    }
+                ],
+                "content": {
+                    "name": "GeometrischesObjekt",
+                    "stereotype": "interface",
+                    "color": null,
+                    "abstract": false,
+                    "attributes": [],
+                    "methods": [
+                        "+ getVolumen(): double",
+                        "+ getOberflaeche(): double"
+                    ]
+                }
+            },
+            {
+                "id": "n3",
+                "type": "uml-class",
+                "typeVersion": 2,
+                "position": {
+                    "x": -360,
+                    "y": -600
+                },
+                "ports": [
+                    {
+                        "id": "i1",
+                        "kind": "in",
+                        "type": "basic",
+                        "label": "Input"
+                    },
+                    {
+                        "id": "o1",
+                        "kind": "out",
+                        "type": "basic",
+                        "label": "Output"
+                    }
+                ],
+                "content": {
+                    "name": "Quader",
+                    "color": null,
+                    "abstract": false,
+                    "attributes": [
+                        "- laenge: double",
+                        "- breite: double",
+                        "- hoehe: double"
+                    ],
+                    "methods": [
+                        "+ getVolumen(): double",
+                        "+ getOberflaeche(): double"
+                    ]
+                }
+            },
+            {
+                "id": "n4",
+                "type": "uml-class",
+                "typeVersion": 2,
+                "position": {
+                    "x": 260,
+                    "y": -600
+                },
+                "ports": [
+                    {
+                        "id": "i1",
+                        "kind": "in",
+                        "type": "basic",
+                        "label": "Input"
+                    },
+                    {
+                        "id": "o1",
+                        "kind": "out",
+                        "type": "basic",
+                        "label": "Output"
+                    }
+                ],
+                "content": {
+                    "name": "Wuerfel",
+                    "color": null,
+                    "abstract": false,
+                    "attributes": [
+                        "- kante: double"
+                    ],
+                    "methods": [
+                        "+ getVolumen(): double",
+                        "+ getOberflaeche(): double"
+                    ]
+                }
+            }
+        ],
+        "links": [
+            {
+                "id": "l1",
+                "type": "basic",
+                "shape": "manhattan",
+                "arrow": "backward",
+                "line": "solid",
+                "mark": "diamond",
+                "route": "above",
+                "source": {
+                    "node": "n1",
+                    "port": "o1"
+                },
+                "target": {
+                    "node": "n2",
+                    "port": "i1"
+                },
+                "bend": 0.5,
+                "sourceLabel": "0..1",
+                "targetLabel": "0..*"
+            },
+            {
+                "id": "l2",
+                "type": "basic",
+                "shape": "manhattan",
+                "arrow": "backward",
+                "line": "dashed",
+                "mark": "triangle",
+                "route": "above",
+                "source": {
+                    "node": "n2",
+                    "port": "o1"
+                },
+                "target": {
+                    "node": "n3",
+                    "port": "i1"
+                }
+            },
+            {
+                "id": "l3",
+                "type": "basic",
+                "shape": "manhattan",
+                "arrow": "backward",
+                "line": "dashed",
+                "mark": "triangle",
+                "route": "above",
+                "source": {
+                    "node": "n2",
+                    "port": "o1"
+                },
+                "target": {
+                    "node": "n4",
+                    "port": "i1"
+                }
+            }
+        ]
+    }
+}

@@ -210,7 +210,8 @@
                     }
                 ],
                 "content": {
-                    "name": "«interface» Drawable",
+                    "name": "Drawable",
+                    "stereotype": "interface",
                     "color": null,
                     "abstract": false,
                     "attributes": [],
@@ -391,7 +392,9 @@
                 "target": {
                     "node": "n1",
                     "port": "i1"
-                }
+                },
+                "sourceLabel": "0..1",
+                "targetLabel": "0..*"
             },
             {
                 "id": "l7",

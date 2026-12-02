@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-10-27
+	//   last update     : 2026-12-02
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -25,6 +25,8 @@
 	// (backward), both or none; link.line draws the line solid, dashed or dotted (CSS classes
 	// line-*); showChevrons adds direction chevrons in the middle.
 	// A link's name is drawn in its middle; editingLinkId shows a text field there instead.
+	// End labels (sourceLabel / targetLabel: UML multiplicities, roles) are drawn at their ends,
+	// just past the end's mark (MARKS: how far each mark reaches back), placed by link-labels.ts.
 	// Top-to-bottom graphs use the same geometry with x and y swapped (see `flow`).
 	// A selected link with an adjustable corner or lane gets a `.link-bend` grab area; the
 	// page drags it and reads the bend's range from its data-* attributes.
@@ -48,6 +50,7 @@
 		nodeSizes as measuredSizes
 	} from '$lib/graph/store';
 	import type { Point } from '$lib/graph/store';
+	import { endLabelPlace, endLabelText, type EndLabelPlace } from '$lib/graph/link-labels';
 	import { LINK_MARKS, type GraphNode, type Link, type LinkArrow, type LinkMark, type LinkShape, type PortKind } from '$lib/graph/types';
 
 	export let drag: {
@@ -86,6 +89,9 @@
 	};
 	// the straight spline end piece for the link being drawn (set per link, like `swap`)
 	let room = ARROW_ROOM;
+	// how far a mark reaches back from the port along the line (px): its box from its left edge
+	// to the reference point, scaled; an end label starts past it
+	const markReach = (mark: LinkMark) => (MARK_REF - MARKS[mark].x) * MARK_SCALE;
 
 	interface Size {
 		w: number;
@@ -280,6 +286,7 @@
 		mark: LinkMark;
 		selected: boolean;
 		bend?: Bend;
+		ends: { key: string; text: string; place: EndLabelPlace }[]; // end labels
 	}
 
 	// a bend's axis and orientation in layer space (it was computed in flow space)
@@ -348,6 +355,16 @@
 			}
 
 			const selected = link.id === $selection.link;
+			// end labels: past the mark at their end (the arrow decides which ends have one)
+			const layerPts = drawn.pts.map(flow);
+			const ends = (
+				[
+					['source', link.sourceLabel, arrow === 'backward' || arrow === 'both'],
+					['target', link.targetLabel, arrow === 'forward' || arrow === 'both']
+				] as const
+			)
+				.map(([end, label, marked]) => ({ key: end, text: endLabelText(label), place: endLabelPlace(layerPts, end, marked ? markReach(mark) : 0) }))
+				.filter((e) => e.text);
 			result.push({
 				link,
 				d: drawn.d,
@@ -356,7 +373,8 @@
 				mark,
 				selected,
 				// the grab area only where the bend does something: manhattan corners, lanes
-				bend: selected && (goesAround || shape === 'manhattan') ? toLayer(drawn.bend) : undefined
+				bend: selected && (goesAround || shape === 'manhattan') ? toLayer(drawn.bend) : undefined,
+				ends
 			});
 		}
 		return result;
@@ -433,7 +451,7 @@
 		{/each}
 	</defs>
 
-	{#each placed as { link, d, mid, arrow, mark, selected, bend } (link.id)}
+	{#each placed as { link, d, mid, arrow, mark, selected, bend, ends } (link.id)}
 		<path
 			class="link line-{link.line ?? 'solid'}"
 			class:selected
@@ -452,6 +470,18 @@
 				{#if arrow === 'backward' || arrow === 'both'}<path d="M 3 -4 L -2 0 L 3 4" transform={arrow === 'both' ? 'translate(-5 0)' : ''} />{/if}
 			</g>
 		{/if}
+
+		{#each ends as e (e.key)}
+			<text
+				class="link-label link-end-label"
+				class:selected
+				x={e.place.x}
+				y={e.place.y}
+				style="text-anchor: {e.place.anchor}; dominant-baseline: {e.place.baseline};"
+				data-link-id={link.id}
+				data-end={e.key}>{e.text}</text
+			>
+		{/each}
 
 		{#if link.name && link.id !== $editingLinkId}
 			<text class="link-label" class:selected x={mid.p.x} y={mid.p.y - 8} data-link-id={link.id}>{link.name}</text>

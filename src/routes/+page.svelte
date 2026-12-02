@@ -183,7 +183,7 @@
 	};
 
 	function connect(
-		link: Pick<Link, 'source' | 'target'> & Partial<Pick<Link, 'id' | 'type' | 'name' | 'shape' | 'bend' | 'arrow' | 'route' | 'line' | 'mark'>>
+		link: Pick<Link, 'source' | 'target'> & Partial<Pick<Link, 'id' | 'type' | 'name' | 'shape' | 'bend' | 'arrow' | 'route' | 'line' | 'mark' | 'sourceLabel' | 'targetLabel'>>
 	): void {
 		let outcome: LinkOutcome = 'exists';
 		graph.update((g) => {
@@ -485,7 +485,9 @@
 						arrow: drag.carried.arrow,
 						route: drag.carried.route,
 						line: drag.carried.line,
-						mark: drag.carried.mark
+						mark: drag.carried.mark,
+						sourceLabel: drag.carried.sourceLabel,
+						targetLabel: drag.carried.targetLabel
 					}
 				: {}),
 			source: { node: drag.nodeId, port: drag.portId },
