@@ -1286,6 +1286,7 @@
                 ],
                 "content": {
                     "name": "UmlClass",
+                    "stereotype": "template",
                     "color": null,
                     "abstract": false,
                     "attributes": [
@@ -1807,6 +1808,34 @@
                         }
                     },
                     "ref": null
+                }
+            },
+            {
+                "id": "n60",
+                "type": "basic",
+                "typeVersion": 2,
+                "position": {
+                    "x": 900,
+                    "y": -380
+                },
+                "ports": [
+                    {
+                        "id": "i1",
+                        "kind": "in",
+                        "type": "basic",
+                        "label": "Input"
+                    },
+                    {
+                        "id": "o1",
+                        "kind": "out",
+                        "type": "basic",
+                        "label": "Output"
+                    }
+                ],
+                "content": {
+                    "name": "Multiplicities & stereotypes",
+                    "color": null,
+                    "shape": "square"
                 }
             }
         ],
@@ -2814,6 +2843,23 @@
                 },
                 "target": {
                     "node": "n59",
+                    "port": "i1"
+                }
+            },
+            {
+                "id": "l60",
+                "type": "basic",
+                "shape": "line",
+                "arrow": "forward",
+                "line": "solid",
+                "mark": "arrow",
+                "route": "above",
+                "source": {
+                    "node": "n51",
+                    "port": "o1"
+                },
+                "target": {
+                    "node": "n60",
                     "port": "i1"
                 }
             }
