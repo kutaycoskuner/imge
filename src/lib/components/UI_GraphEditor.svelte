@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : unknown (before 2026-10-14), Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-13
+	//   last update     : 2026-12-04
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -33,13 +33,25 @@
 		showPropertiesPanel,
 		portLook,
 		PORT_LOOKS,
-		viewMode
+		viewMode,
+		avoidOverlaps,
+		highlightLinked
 	} from '$lib/graph/store';
 
 	// dot grid on / off (a display setting, remembered in this browser)
 	const toggleDotGrid = () => {
 		showDotGrid.update((shown) => !shown);
 		handleMouseOver($showDotGrid ? 'Dot grid shown' : 'Dot grid hidden');
+	};
+	// avoid overlaps on / off: links routed around the nodes and each other (display only)
+	const toggleAvoid = () => {
+		avoidOverlaps.update((on) => !on);
+		handleMouseOver($avoidOverlaps ? 'Links avoid overlaps: routed around nodes and each other' : 'Links in their own shapes');
+	};
+	// highlight on / off: a selected node's links and linked nodes stand out
+	const toggleHighlight = () => {
+		highlightLinked.update((on) => !on);
+		handleMouseOver($highlightLinked ? 'Highlight what a selected node is linked to: on' : 'Highlight what a selected node is linked to: off');
 	};
 	// snap to grid on / off (a display setting like the dot grid; Alt+drag moves freely either way)
 	const toggleSnap = () => {
@@ -73,6 +85,8 @@
 	import IconTranspose from '$lib/icons/icon-transpose.svelte';
 	import IconDotGrid from '$lib/icons/icon-dot-grid.svelte';
 	import IconSnap from '$lib/icons/icon-snap.svelte';
+	import IconRoute from '$lib/icons/icon-route.svelte';
+	import IconHighlight from '$lib/icons/icon-highlight.svelte';
 	import IconNodePorts from '$lib/icons/icon-node-ports.svelte';
 	import IconTerminal from '$lib/icons/icon-terminal.svelte';
 	import IconUndo from '$lib/icons/icon-undo.svelte';
@@ -221,6 +235,20 @@
 			iconProps: { on: $snapToGrid },
 			hint: $snapToGrid ? 'Turn Snapping Off' : 'Turn Snapping On',
 			action: toggleSnap
+		},
+		{
+			id: 'avoid',
+			icon: IconRoute,
+			iconProps: { on: $avoidOverlaps },
+			hint: $avoidOverlaps ? 'Links: their own shapes again' : 'Links: avoid overlaps (route around nodes and each other)',
+			action: toggleAvoid
+		},
+		{
+			id: 'highlight',
+			icon: IconHighlight,
+			iconProps: { on: $highlightLinked },
+			hint: $highlightLinked ? 'Turn off highlighting what a selected node is linked to' : 'Highlight what a selected node is linked to',
+			action: toggleHighlight
 		},
 		{
 			id: 'ports',

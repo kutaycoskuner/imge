@@ -772,6 +772,34 @@ kbd {
     stroke: var(--col-selected);
 }
 
+/* highlight (a node selected, highlightLinked): its links in the selected colour, everything
+   it isn't linked to faded back; groups (frames) stay as they are */
+.link.linked {
+    stroke: var(--col-selected);
+    stroke-width: 2.5px;
+}
+
+.link.dimmed,
+.link-label.dimmed {
+    opacity: 0.18;
+}
+
+.node.dimmed {
+    opacity: 0.3;
+}
+
+.node.linked {
+    border-color: color-mix(in srgb, var(--col-selected) 70%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--col-selected) 45%, transparent), 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* fading in and out, so selecting doesn't flash */
+.node,
+.link,
+.link-label {
+    transition: opacity 0.15s ease;
+}
+
 .link-preview {
     stroke-dasharray: 6 4;
 }

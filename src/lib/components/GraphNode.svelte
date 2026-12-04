@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-26
+	//   last update     : 2026-12-04
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -39,7 +39,7 @@
 	// Mouse down for select/drag/link is handled by the page through the data-* attributes;
 	// ports carry `data-port-key` ("<node id>:<port id>") so GraphLinks can find and measure them,
 	// and `data-port-kind` (in / out / any) for the link rules.
-	import { graph, editingNodeId, renameNode, setNodeContent, isGroup, frames, captionOverride } from '$lib/graph/store';
+	import { graph, editingNodeId, renameNode, setNodeContent, isGroup, frames, captionOverride, linkHighlight } from '$lib/graph/store';
 	import type { GraphNode } from '$lib/graph/types';
 	import { nodeLabel, nodeName, nodeColor, portSide, umlMembers, umlAbstract, umlStereotype, nodeShape, nodeScale, nodeText, imageOf, imageCaption } from '$lib/graph/node-types';
 	import { parseAttribute, parseMethod, drawnTokens } from '$lib/graph/uml';
@@ -145,6 +145,8 @@
 <div
 	class="node"
 	class:selected
+	class:linked={!!$linkHighlight && $linkHighlight.nodes.has(node.id) && !selected && !group}
+	class:dimmed={!!$linkHighlight && !$linkHighlight.nodes.has(node.id) && !group}
 	class:colored={!!color}
 	class:group
 	class:uml={uml && !dot}

@@ -1,13 +1,14 @@
 # Augmentations
 
-Logic that runs on a graph and makes it do something. Graphs are otherwise only drawn; an augmentation acts on them. Two so far: **Gravity** (a live layout) and **Arithmetic** (a calculation read from plain nodes).
+Logic that runs on a graph and makes it do something. Graphs are otherwise only drawn; an augmentation acts on them. Three so far: **Gravity** (a live layout), **Arithmetic** (a calculation read from plain nodes) and **Tidy layout** (a layout for clarity: links read in one direction, cross little and never run through a node).
 
-State as of 2026-11-26.
+State as of 2026-12-04.
 
 - [The Augment control](#the-augment-control)
 - [Checks first](#checks-first)
 - [Gravity](#gravity)
 - [Arithmetic](#arithmetic)
+- [Tidy layout](#tidy-layout)
 - [Try it](#try-it)
 - [Adding an augmentation](#adding-an-augmentation)
 - [Code](#code)
@@ -17,10 +18,10 @@ State as of 2026-11-26.
 
 At the right end of the top bar, left of the theme toggle and set a little apart from it (a faint divider between them), the graph editor has an **augment ▾** button. It opens a dropdown:
 
-1. **Augmentation**: the list to choose from (Gravity, Arithmetic).
+1. **Augmentation**: the list to choose from (Gravity, Arithmetic, Tidy layout).
 2. What it does, in a few lines.
 3. **Checks on the open graph**: each check with ✓ or ✗ and what it found, tested live while the dropdown is open (fix something in the graph and the check updates).
-4. **Start …** (only when every check passes; otherwise "fix the failed checks to start") / **Stop …** (for gravity: **Revert and stop** / **Keep layout and stop**), and its state.
+4. **Start …** (only when every check passes; otherwise "fix the failed checks to start") / **Stop …** (for gravity: **Revert and stop** / **Keep layout and stop**; for tidy layout: **Revert** / **Again** / **Keep layout**), and its state. With Tidy layout chosen, a checkbox turns **Avoid overlaps** on or off (the display mode that routes links around the nodes, also in the toolbar).
 
 While one runs the button reads its name, e.g. **● gravity** (for gravity the dot beats while the nodes move and rests once they have settled). **One runs at a time:** starting one stops the other (the menu says so before). Opening another graph (a file, an example, a graph node, New graph) stops it.
 
@@ -88,9 +89,32 @@ Its checks (each names the nodes that fail it):
 
 How it works (`arithmetic.ts`): each node's role comes from its name (`roleOf`); `evaluate` follows the links back from every operator and output to the numbers, each node once, and returns a result or an error for each.
 
+## Tidy layout
+
+Arranges the nodes the way one would by hand for a clear picture, as in a database schema where the tables holding a key stand left of the table they point to, level with it:
+
+- **Along the direction:** the nodes links come from first (left, or top in top-to-bottom graphs), the ones they lead to after them, in columns (layers). A node nothing leads to stands right before the first node it leads to, so its links stay short. Links going back (cycles) are laid out as if they went forward.
+- **Level with the neighbours:** each node as close as possible to the middle of the nodes it is linked to, without overlapping (at least 40 units between two nodes in a column).
+- **Few crossings:** the order in each column is found by sweeping back and forth (each node to the average place of its neighbours), keeping the order with the fewest crossings, then swapping neighbours where that crosses less. It starts from the order the nodes have now, so an arrangement made by hand is kept where it can be.
+- **Lanes:** a link spanning several columns keeps a free lane in the columns between; the space between two columns grows with the links between them (110 units, 12 more per link, at most 280), room for the links to run.
+- **Groups:** laid out inside first, then moved as one block (frame margin around their nodes); links into a group count for the group, so groups follow the same direction (nested groups too). Unlinked parts are packed beside in rows.
+- The graph's top-left corner stays where it was.
+
+The nodes glide to their places (under half a second), then the menu asks:
+
+- **Keep layout**: the new layout stays; one undo step (Ctrl+Z puts the old one back).
+- **Revert**: every node back where it was; without other changes the very graph from before (no undo step, nothing unsaved).
+- **Again**: lays out again from where the nodes are now (move a node by hand to change the order, then Again).
+
+Drawn with **Avoid overlaps** on (checkbox in the menu, or the toolbar), no link runs through a node. Checks: at least 2 nodes, at least 1 link, every link has both ends, at most 1000 nodes. Groups are fine.
+
+How it works, step by step: [graph-layout-algorithms.md](graph-layout-algorithms.md#tidy-layout). In short (`tidy.ts`): a layered layout after Sugiyama: cycles broken (depth first), layers by longest path, placeholders for long links, barycentre ordering with crossing counts and neighbour swaps, then places across the columns by isotonic regression (each column's nodes as close as possible to their neighbours' middles, in order, never overlapping: least squares, solved exactly by pooling adjacent violators); per container (the graph, each group) and per connected part, the parts packed in rows. Measured on a schema-like graph (35 tables in 5 groups, 42 links, scattered): overlapping tables 17 → 0, overlapping groups 10 → 0, crossing link pairs 140 → 9; with Avoid overlaps, no link through a table.
+
 ## Try it
 
 Esc menu → **Examples** → under **Augmentations**, **Gravity test**: three topics (graph editor, files, keyboard page) with their hubs, a few bridges between them and two loose ideas, scattered on a grid. Then **augment ▾** → Gravity → **Start gravity**: the topics gather around their hubs, the hubs in the middle, the loose ideas at the edge.
+
+**Tidy layout** works on the start graph (the feature map, groups included): **augment ▾** → Tidy layout → **Start tidy layout**, then **Revert** or **Keep layout**.
 
 **Arithmetic test** (also under Augmentations): (3 + 4) × (10 − 6) = 28 and 28 ÷ 8 = 3.5 as basic nodes. **augment ▾** → Arithmetic → **Start arithmetic**, then rename or move nodes and watch the results.
 
@@ -110,14 +134,17 @@ Esc menu → **Examples** → under **Augmentations**, **Gravity test**: three t
 | `src/lib/graph/gravity-run.ts` | runs gravity on the open graph every animation frame; `gravityOn`, `gravityMoving`, `nodeDegrees`; follows drags and changes; one history session |
 | `src/lib/graph/arithmetic.ts` | arithmetic: a node's role by its name, the input order, the operators, `evaluate`, cycles |
 | `src/lib/graph/arithmetic-run.ts` | `arithmeticOn`, `arithmeticResults` (worked out on every change while on), start / stop |
+| `src/lib/graph/tidy.ts` | the tidy layout: `tidyLayout` (groups inside out, parts packed), `layered`, `isotonic`, `pack` |
+| `src/lib/graph/tidy-run.ts` | `tidyOn`, start (checks, layout, glide), `tidyAgain`, stop with keep / revert; one history session |
 | `src/lib/graph/history.ts` | `beginSession` / `endSession` / `inSession`: a running augmentation as one undo step |
 | `src/lib/components/AugmentMenu.svelte` | the Augment button and dropdown |
 | `src/lib/components/GraphNode.svelte`, `static/styles/imge.css` (`.node.dot`, `.dot-label`) | the dot look |
 | `static/data/examples/gravity-test.json`, `arithmetic-test.json` | the test graphs |
-| tests | `gravity.spec.ts` (sizes, forces, collision, settling, no overlaps, checks, the test graph), `arithmetic.spec.ts` (names, input order, results, errors, checks, the test graph), `history.spec.ts` (sessions) |
+| tests | `gravity.spec.ts` (sizes, forces, collision, settling, no overlaps, checks, the test graph), `arithmetic.spec.ts` (names, input order, results, errors, checks, the test graph), `history.spec.ts` (sessions), `tidy.spec.ts` (the Zugang tables as arranged by hand, no overlaps in and between groups, a crossing undone, top-to-bottom, cycles, corner kept, speed), `tidy-run.spec.ts` (keep, revert, again, refusal) |
 
 ## Changes
 
+- 2026-12-04 — Tidy layout: a layered layout for clarity (links in one direction, few crossings, each node level with its neighbours, lanes for long links, groups inside out, unlinked parts packed); glides there, then Revert / Again / Keep layout; Avoid overlaps checkbox in the menu
 - 2026-11-27 — Gravity isn't destructive: **Revert and stop** puts every node back where it was when gravity started; **Keep layout and stop** keeps the new layout (one undo step)
 - 2026-11-26 — Gravity: names inside the dots, sized to fit, cut with … only when too long (whole on hover)
 

@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-26
+	//   last update     : 2026-12-04
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -39,6 +39,8 @@
 		linkShapeOverride,
 		linkArrowOverride,
 		showChevrons,
+		avoidOverlaps,
+		highlightLinked,
 		portLook,
 		PORT_LOOKS,
 		captionOverride,
@@ -280,6 +282,14 @@
 			<button class="action" on:click={applyArrowToAllLinks}>Apply arrow to all links</button>
 			<span class="note">changes the data; one link: select it and press <Kbd keys="D" /></span>
 		</div>
+		<label class="row toggle">
+			<input type="checkbox" bind:checked={$avoidOverlaps} />
+			<span>Avoid overlaps: route every link around the nodes and the other links (display only; links keep their own shape in the file)</span>
+		</label>
+		<label class="row toggle">
+			<input type="checkbox" bind:checked={$highlightLinked} />
+			<span>Highlight what a selected node is linked to (its links and their nodes stand out, the rest fades)</span>
+		</label>
 		<label class="row toggle">
 			<input type="checkbox" bind:checked={$showChevrons} />
 			<span>Direction chevrons in the middle of links (display only)</span>

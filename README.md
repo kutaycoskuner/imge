@@ -70,7 +70,8 @@ npm run test:unit -- --run
 - [Properties panel](docs/graph-properties-panel.md): the docked panel for the selection, what it shows, how to add a section (e.g. for a node type)
 - [Text view (experimental)](docs/graph-text-view.md): the graph drawn with box-drawing characters, copy or download as plain text
 - [Touch screens](docs/graph-touch.md): gestures on phones and tablets, the panel drawer, what needs the panel instead of a key
-- [Augmentations](docs/graph-augmentations.md): logic that makes a graph do something, tested against checks first; Gravity: round dots sized by their links, a live layout that settles without overlaps
+- [Augmentations](docs/graph-augmentations.md): logic that makes a graph do something, tested against checks first; Gravity: round dots sized by their links, a live layout that settles without overlaps; Tidy layout: nodes in columns along the links, few crossings, groups included
+- [Layout algorithms](docs/graph-layout-algorithms.md): how Tidy layout (layered layout) and Avoid overlaps (link routing around nodes, without curls) work, step by step
 - [Table and graph nodes](docs/graph-table-and-graph-nodes.md): tables with row and column styles; graphs inside graphs, embedded or linked (this browser, the folder), opened with a way back
 - [Text and image nodes](docs/graph-text-and-images.md): text without a box, pictures (parts library, upload), scale, circuit parts next
 - [UML class nodes](docs/graph-uml.md): the three-compartment class node, member notation, static / abstract members, property strings ({readOnly}), highlighting and format check, relations (inheritance, realization, aggregation ...)

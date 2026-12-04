@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-02
+//   last update     : 2026-12-04
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -132,6 +132,27 @@ export const viewMode = writable<'canvas' | 'text'>('canvas');
 export const showDotGrid = writable<boolean>(true); // the background dot grid
 export const snapToGrid = writable<boolean>(true); // dragged nodes snap to half grid squares
 export const showPropertiesPanel = writable<boolean>(true); // the docked Properties panel (N)
+// "avoid overlaps": every link routed around the nodes and the other links (routing.ts), drawn
+// orthogonal with rounded corners; display only, the links keep their own shape in the file
+export const avoidOverlaps = writable<boolean>(false);
+// a selected node's links and the nodes they lead to stand out, everything else fades
+export const highlightLinked = writable<boolean>(true);
+
+/** What stands out while nodes are selected (highlightLinked): the selected nodes, the nodes
+ *  directly linked to them, and the links between; null when nothing is highlighted. */
+export const linkHighlight = derived([graph, selection, highlightLinked], ([g, sel, on]) => {
+	if (!on || !sel.nodes.length) return null;
+	const picked = new Set(sel.nodes);
+	const nodes = new Set(sel.nodes);
+	const links = new Set<string>();
+	for (const l of g.data.links) {
+		if (!picked.has(l.source.node) && !picked.has(l.target.node)) continue;
+		links.add(l.id);
+		nodes.add(l.source.node);
+		nodes.add(l.target.node);
+	}
+	return { nodes, links };
+});
 
 /** Restores the display settings from this browser and keeps them there. Call once (onMount). */
 export function persistViewSettings(): () => void {
@@ -150,6 +171,8 @@ export function persistViewSettings(): () => void {
 		// stored only when hidden ("false"); the default (shown) leaves nothing behind
 		persistHidden(showDotGrid, 'imge.graphEditor.hideDotGrid'),
 		persistHidden(snapToGrid, 'imge.graphEditor.noSnap'),
+		persist(avoidOverlaps, 'imge.graphEditor.avoidOverlaps', (v) => v === 'true'),
+		persistHidden(highlightLinked, 'imge.graphEditor.noHighlightLinked'),
 		// narrow screens (phones): the panel starts closed and opening / closing it isn't
 		// remembered, so a phone doesn't change the choice made on a wider screen
 		NARROW_SCREEN() ? startHidden(showPropertiesPanel) : persistHidden(showPropertiesPanel, 'imge.graphEditor.hidePropertiesPanel')

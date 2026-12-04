@@ -47,7 +47,7 @@ An open item in the README's feature list.
 
 - **What:** more layouts next to Gravity in the Augment menu:
     - *Tree*: a root and its children in levels, for search trees and mind maps
-    - *Layered*: nodes in columns by their longest path, for dependency graphs, flowcharts and processes
+    - *Layered*: nodes in columns by their longest path, for dependency graphs, flowcharts and processes. **Done** 2026-12-04 as **Tidy layout** ([graph-layout-algorithms.md](graph-layout-algorithms.md)); Tree is still open
 - **Why:** the augmentation framework now has checks before running and a **Revert / Keep** stop, so a layout is safe to try; several examples are placed by hand today (Binary search tree, Subsets lattice, Package dependencies, the Feature map).
 - **Size:** medium. The checks and the runner follow `gravity-run.ts`; the layouts themselves are pure functions with tests, like `gravity.ts`.
 - **Touches:** [augmentations.ts](../src/lib/graph/augmentations.ts) (new entries and checks), new layout and runner files, AugmentMenu's `RUNNERS`, [graph-augmentations.md](graph-augmentations.md)

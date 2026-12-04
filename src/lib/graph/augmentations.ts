@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-26
+//   last update     : 2026-12-04
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -12,6 +12,7 @@
 // the menu shows each check with what it found, so a refusal is never silent. Gravity, for
 // now, refuses graphs with groups (kept simple: a group's frame wraps its nodes).
 // Arithmetic (arithmetic.ts) only takes basic nodes named as numbers, operators and "=".
+// Tidy layout (tidy.ts) takes any graph with links, groups included.
 //
 // Adding an augmentation: an entry here (id, title, description, checks) and its runner
 // (like gravity-run.ts, started and stopped by the menu); its pure logic in its own module
@@ -162,6 +163,37 @@ const ARITHMETIC_CHECKS: Check[] = [
 	}
 ];
 
+/** Most nodes tidy lays out at once (it orders layers by trying, which grows faster than the count). */
+export const TIDY_MAX_NODES = 1000;
+
+const TIDY_CHECKS: Check[] = [
+	{
+		id: 'nodes',
+		title: 'At least 2 nodes',
+		test: (g) => {
+			const k = g.data.nodes.filter((v) => v.type !== 'group').length;
+			return { ok: k >= 2, detail: `${k} ${k === 1 ? 'node' : 'nodes'} (groups move with what they hold)` };
+		}
+	},
+	{
+		id: 'links',
+		title: 'At least 1 link',
+		test: (g) => {
+			const k = g.data.links.filter((l) => l.source.node !== l.target.node).length;
+			return { ok: k >= 1, detail: k ? `${k} ${k === 1 ? 'link' : 'links'}` : 'no links: nothing to arrange by' };
+		}
+	},
+	GRAVITY_CHECKS.find((c) => c.id === 'whole')!,
+	{
+		id: 'size',
+		title: `At most ${TIDY_MAX_NODES} nodes`,
+		test: (g) => {
+			const k = g.data.nodes.length;
+			return { ok: k <= TIDY_MAX_NODES, detail: k <= TIDY_MAX_NODES ? `${k} of ${TIDY_MAX_NODES}` : `${k}: too many to lay out quickly` };
+		}
+	}
+];
+
 export const AUGMENTATIONS: Augmentation[] = [
 	{
 		id: 'gravity',
@@ -176,6 +208,13 @@ export const AUGMENTATIONS: Augmentation[] = [
 		description:
 			'Reads basic nodes as a calculation: nodes named like 3 or -2.5 are numbers, + − × ÷ operators, = shows a result. Links carry the values; an operator takes its inputs left to right. Each operator and = shows its result beside it, live while you edit; the graph itself doesn\'t change.',
 		checks: ARITHMETIC_CHECKS
+	},
+	{
+		id: 'tidy',
+		title: 'Tidy layout',
+		description:
+			"Arranges the nodes so links read along the graph's direction: the nodes links come from first, the ones they lead to after them, each level with the nodes it is linked to, ordered so links cross as little as possible, with room between the columns for the links. Groups are laid out inside, then moved as blocks; unlinked parts are packed beside. Revert puts every node back, Keep leaves the layout (one undo step). With Avoid overlaps on, no link runs through a node.",
+		checks: TIDY_CHECKS
 	}
 ];
 

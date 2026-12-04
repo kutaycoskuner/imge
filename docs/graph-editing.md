@@ -121,6 +121,21 @@ Every link stores its own `arrow`, relative to its direction (output → input):
 - Arrowheads end just outside the port square, so the port never covers them. Lines, arrowheads and chevrons share one solid colour (`--col-link` in `imge.css`: the text colour mixed into the background), so a line never shows through its arrowhead.
 - **Names:** a link's `name` is drawn in the middle of the link, with an outline in the background colour so it stays readable over other lines. Double-click a link (or select it and press <kbd>F2</kbd>) to edit it.
 
+### Avoid overlaps
+
+A display mode for busy graphs: every link is **routed around the nodes and around the other links**, drawn with right angles and softly rounded corners. Toolbar button (a line going around a box) or Esc menu → Config → Links → **Avoid overlaps**; remembered in this browser (`imge.graphEditor.avoidOverlaps`), off at first. Display only: the links keep their own shape, arrow and bend in the file, and come back when the mode is turned off.
+
+- **How** (`src/lib/graph/routing.ts`; step by step in [graph-layout-algorithms.md](graph-layout-algorithms.md#avoid-overlaps-link-routing)): a grid is laid over the graph from every node's edges (12 units of clearance around each node) and every link's port line, plus the lines halfway between them, so links run in the middle of the gaps. Each link is searched for with A\* on that grid: its cost is the length, plus a penalty per bend (the biggest), plus smaller ones for running on a stretch another link already uses and for crossing one. Links are routed shortest first, so the later ones go around the earlier ones where they reasonably can.
+- **Spread apart:** links that still share a corridor are pushed a few units apart (within the clearance), so every line stays traceable. The pieces at the ports stay put: each end keeps a straight piece long enough for its mark and its end label; a piece is not moved where that would turn a short piece next to it around (no little hooks).
+- **Calm, no curls:** a turn costs more than sharing a corridor or crossing another link, the search never doubles back, and links leaving the same port (or entering the same one) share their stretch for free and fan out from there. After the search, every route is **straightened**: from each corner straight across to a later piece on the same line when no node stands between and the way is shorter, so a link never steps out and back over other links or hooks around next to its port.
+- **Never through a node:** no route crosses a node or its clearance; group frames are background, links go through them. Links into the same input still meet at that input.
+- **Speed:** routing takes some tens of milliseconds for a big graph (about 60 ms for 40 nodes and 60 links), so it runs between frames and is kept: while a node is dragged its links are drawn plain right-angled, and they get their route again a moment after it stops moving.
+- In the exports (PNG, JPG, SVG) as on the canvas; the text view keeps its own routing.
+
+### Highlight what a node is linked to
+
+Select a node and its **links and the nodes they lead to stand out** (in the selection colour), everything else fades back; with several nodes selected, all of theirs. Group frames don't fade. Toolbar button (a node linked to two others) or Esc menu → Config → Links → **Highlight what a selected node is linked to**; on at first, remembered in this browser when turned off (`imge.graphEditor.noHighlightLinked`). Display only; the exports leave it out (they clear the selection while they draw).
+
 ### Line styles and end marks
 
 Besides shape and arrow, every link has a **line** and an end **mark** (graph format v7), set in the Properties panel's Look section:
@@ -230,6 +245,8 @@ Types: `Graph`, `GraphNode`, `Link` come from `src/lib/graph/types.ts`; `Point` 
 | `linkShapeOverride` / `linkArrowOverride` | Display-only shape / arrow for all links, or `null` for each link's own; never written into the graph. |
 | `portLook` | Display-only port look (`PORT_LOOKS`: filled, hollow, hidden), the class `ports-<look>` on the world layer; never written into the graph. |
 | `showChevrons` | Display-only: direction chevrons in the middle of links. |
+| `avoidOverlaps` | Display-only: links routed around the nodes and each other ([Avoid overlaps](#avoid-overlaps)). |
+| `highlightLinked` / `linkHighlight` | Whether a selected node's links and linked nodes stand out; `linkHighlight` (derived): the node and link ids that do, or `null`. |
 | `showDotGrid` / `snapToGrid` / `showPropertiesPanel` | Display settings: dot grid, snapping, and the Properties panel shown or hidden. |
 
 `persistViewSettings()` (called by the page on mount) restores the three display settings from this browser and saves every change there.
@@ -328,6 +345,8 @@ Types: `Graph`, `GraphNode`, `Link` come from `src/lib/graph/types.ts`; `Point` 
 
 ## Changes
 
+- 2026-12-04 — Avoid overlaps: calmer routes (turns cost more than sharing or crossing, never doubling back, links of one port share freely, routes straightened afterwards, nudging never makes a hook); for a clear arrangement of the nodes themselves: Augment → Tidy layout ([graph-augmentations.md](graph-augmentations.md#tidy-layout))
+- 2026-12-04 — two display modes: Avoid overlaps (links routed around nodes and each other: A\* on a grid with bend, overlap and crossing costs, then spread apart; routing.ts) and Highlight what a selected node is linked to (on at first); toolbar buttons and Esc menu → Config → Links
 - 2026-11-26 — Tab opens the selected graph node, Shift+Tab goes back out
 
 - 2026-11-02 — touch screens: gestures for every mouse action ($lib/touch.ts, [graph-touch.md](graph-touch.md)); Undo / Redo also in the toolbar

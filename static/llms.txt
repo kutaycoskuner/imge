@@ -73,7 +73,7 @@ Ports for every type that has them (basic, uml-class, image, table, graph):
 - Shape: basic and group `square` / `circle`. Size: text, table, image and graph nodes `scale` (0.25 .. 8); groups `width` / `height`.
 - Text: `bold`, `align`, several lines with `\n`; table rows and columns their own style; images a `caption`.
 - Links: every field of section 4 (end labels: drawn just past the mark at their end). UML classes: `stereotype`, `abstract`. The whole graph: `direction`.
-- Not in the file (each viewer chooses in the editor): theme, dot grid, port look, link shape override, zoom.
+- Not in the file (each viewer chooses in the editor): theme, dot grid, port look, link shape override, "avoid overlaps" routing, highlighting a selected node's links, zoom.
 
 ## 6. Sizes: never overlap
 
@@ -118,7 +118,7 @@ A node takes the box from (x, y) to (x + w, y − h). Sizes at scale 1, in world
 - **Open it**: save the JSON as `name.json` and drop it anywhere on the graph editor page (every browser); or put it in a folder and choose that folder in Esc menu → Config (its graphs are listed, a click opens one); Firefox / Safari also have Config → Open a single file….
 - **Save in the browser**: Esc menu → Saved → Save in browser (under a name; open, rename, download or delete them there).
 - **Save on disk**: Chrome / Edge: choose a folder in Esc menu → Config, then Save (Ctrl+S) / Save as write into it; every browser: Download (Ctrl+Shift+S, or the toolbar's down arrow) saves a `.json`; the picture button exports PNG, JPG or SVG.
-- **Make it move**: Augment (top right) → Gravity lays the nodes out by their links (no groups); Arithmetic computes basic nodes named as numbers and operators.
+- **Make it move**: Augment (top right) → Gravity lays the nodes out by their links (no groups); Tidy layout arranges them for clarity (links in one direction, few crossings, groups included; Revert or Keep); Arithmetic computes basic nodes named as numbers and operators.
 
 ## 9. Before answering, check
 

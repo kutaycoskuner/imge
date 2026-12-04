@@ -2,30 +2,34 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-27
+	//   last update     : 2026-12-04
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
 	// The Augment control of the graph editor (routes/+page.svelte): a button at the right end
 	// of the top bar, set a little apart from the theme toggle, that opens a dropdown:
-	// choose an augmentation (logic that makes the graph do something: Gravity, Arithmetic),
+	// choose an augmentation (logic that makes the graph do something: Gravity, Arithmetic,
+	// Tidy layout),
 	// read what it does, see the open graph tested against its checks (each with what it
 	// found), and start it once every check passes; while it runs, its state and Stop (gravity:
-	// Revert and stop, or Keep layout and stop). One runs
+	// Revert and stop, or Keep layout and stop; tidy: Revert, Again, Keep; with tidy also the
+	// Avoid overlaps display mode as a checkbox). One runs
 	// at a time: starting one stops the other. Opening another graph stops it. Augmentations as
 	// data: $lib/graph/augmentations.ts; runners: $lib/graph/gravity-run.ts,
-	// arithmetic-run.ts. Details: docs/graph-augmentations.md
+	// arithmetic-run.ts, tidy-run.ts. Details: docs/graph-augmentations.md
 	import { onDestroy } from 'svelte';
-	import { graph } from '$lib/graph/store';
+	import { graph, avoidOverlaps } from '$lib/graph/store';
 	import { workspace } from '$lib/graph/file-access';
 	import { AUGMENTATIONS, augmentation, runChecks, allPass } from '$lib/graph/augmentations';
 	import { gravityOn, gravityMoving, startGravity, stopGravity } from '$lib/graph/gravity-run';
 	import { arithmeticOn, startArithmetic, stopArithmetic } from '$lib/graph/arithmetic-run';
+	import { tidyOn, startTidy, stopTidy, tidyAgain } from '$lib/graph/tidy-run';
 
 	// each augmentation's start and stop, by id
 	const RUNNERS: Record<string, { start: () => unknown; stop: () => void }> = {
 		gravity: { start: startGravity, stop: stopGravity },
-		arithmetic: { start: startArithmetic, stop: stopArithmetic }
+		arithmetic: { start: startArithmetic, stop: stopArithmetic },
+		tidy: { start: startTidy, stop: stopTidy }
 	};
 	const stopAll = () => Object.values(RUNNERS).forEach((r) => r.stop());
 
@@ -33,7 +37,7 @@
 	let chosen = AUGMENTATIONS[0].id;
 	$: aug = augmentation(chosen)!;
 	// the one running now, if any
-	$: runningId = $gravityOn ? 'gravity' : $arithmeticOn ? 'arithmetic' : null;
+	$: runningId = $gravityOn ? 'gravity' : $arithmeticOn ? 'arithmetic' : $tidyOn ? 'tidy' : null;
 	$: running = runningId === chosen;
 	// tested live while the dropdown is open, so a fix in the graph shows at once
 	$: results = open ? runChecks(aug, $graph) : [];
@@ -100,6 +104,11 @@
 					<button type="button" class="action" title="Stop and keep the new layout (Ctrl+Z after that puts the old one back)" on:click={() => stopGravity('keep')}>
 						Keep layout and stop
 					</button>
+				{:else if running && chosen === 'tidy'}
+					<!-- tidy moved the nodes: keep that or put them back -->
+					<button type="button" class="action stop" title="Every node back where it was before" on:click={() => stopTidy('revert')}>Revert</button>
+					<button type="button" class="action" title="Lay out again from where the nodes are now (after moving some by hand)" on:click={tidyAgain}>Again</button>
+					<button type="button" class="action" title="Keep the new layout (Ctrl+Z after that puts the old one back)" on:click={() => stopTidy('keep')}>Keep layout</button>
 				{:else}
 					<button type="button" class="action" class:stop={running} disabled={!running && !ready} on:click={toggleRun}>
 						{running ? `Stop ${aug.title.toLowerCase()}` : `Start ${aug.title.toLowerCase()}`}
@@ -110,6 +119,8 @@
 				<span class="state">
 					{#if running && chosen === 'gravity'}
 						{$gravityMoving ? 'moving…' : 'settled; drag a dot to stir it'}
+					{:else if running && chosen === 'tidy'}
+						laid out; keep it or put it back
 					{:else if running}
 						results shown beside the nodes, live
 					{:else if !ready}
@@ -119,6 +130,13 @@
 					{/if}
 				</span>
 			</div>
+			{#if chosen === 'tidy'}
+				<!-- the display mode that routes links around the nodes: what makes the layout's lanes count -->
+				<label class="row toggle">
+					<input type="checkbox" bind:checked={$avoidOverlaps} />
+					<span>Avoid overlaps: links go around the nodes (display only, also in the toolbar)</span>
+				</label>
+			{/if}
 			{#if running && chosen === 'gravity'}
 				<p class="description">
 					<strong>Revert</strong> puts every node back where it was before gravity started; <strong>Keep layout</strong> leaves the new
@@ -214,6 +232,20 @@
 		display: flex;
 		align-items: center;
 		gap: 0.6em;
+	}
+
+	/* tidy: the Avoid overlaps checkbox, its text wrapping beside it */
+	.toggle {
+		align-items: flex-start;
+		margin: 0.2em 0 0.5em;
+		font-size: 0.75rem;
+		opacity: 0.85;
+		cursor: pointer;
+	}
+
+	.toggle input {
+		margin: 0.15em 0 0;
+		accent-color: var(--col-selected);
 	}
 
 	/* Revert and stop / Keep layout and stop side by side, wrapping on a narrow panel */
