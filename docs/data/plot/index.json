@@ -1,0 +1,40 @@
+{
+  "description": "Sample data for the function plotting page (Data mode), listed under Data → Samples and on the empty plot. Computed sample values, no real measurements; one file per accepted format.",
+  "examples": [
+    {
+      "name": "Monthly sales (bars)",
+      "file": "plot/monthly-sales.csv",
+      "description": "Discrete: sales and costs per month, the month names as X (categories), drawn as bars side by side; comma separated with a header row."
+    },
+    {
+      "name": "Dice rolls (bars)",
+      "file": "plot/dice-rolls.csv",
+      "description": "Discrete: how often each face came up in 600 rolls; X is whole numbers 1 … 6, drawn as bars."
+    },
+    {
+      "name": "Damped oscillation (.csv)",
+      "file": "plot/damped-oscillation.csv",
+      "description": "Position and velocity of a damped spring over time: comma separated with a header row; X = t, two series as lines."
+    },
+    {
+      "name": "Growth models (.csv with ;)",
+      "file": "plot/growth-models.csv",
+      "description": "Linear, exponential and logistic growth from 2000 to 2030: semicolon separated with decimal commas (1,5); X = year."
+    },
+    {
+      "name": "Noisy measurements (.json)",
+      "file": "plot/measurements.json",
+      "description": "An array of objects: y is about 2x + 1 with noise, x in any order, so it shows as points; the sensor column (A / B) is text and left out."
+    },
+    {
+      "name": "Spiral (.jsonl)",
+      "file": "plot/spiral.jsonl",
+      "description": "JSON Lines, one {\"x\", \"y\"} object per line: an Archimedean spiral."
+    },
+    {
+      "name": "Sine harmonics (.tsv)",
+      "file": "plot/sine-harmonics.tsv",
+      "description": "Tab separated: sin x, sin 3x / 3, sin 5x / 5 and their sum, which starts to look like a square wave."
+    }
+  ]
+}
