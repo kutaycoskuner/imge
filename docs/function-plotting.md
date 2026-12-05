@@ -1,6 +1,6 @@
 # Function plotting
 
-Page: **function plotting** in the top links (`/function_plotting`). 2D plots of math functions with parameters that animate, linear maps of the plane animated from the identity, and the projection of one vector onto another. State as of 2026-11-30.
+Page: **function plotting** in the top links (`/function_plotting`). 2D plots of math functions with parameters that animate, linear maps of the plane animated from the identity, the projection of one vector onto another, and data from a file (CSV, JSON) as bars, points and lines. State as of 2026-12-05.
 
 ## The page
 
@@ -10,12 +10,12 @@ It looks and works like the graph editor:
     - drag an edge or a corner to resize it: the opposite side moves the other way, so it always stays centred; between 320 × 220 and the space there is (between the toolbar, the top links, the panel and the bottom line); the size shows while dragging; double-click an edge for the start size; kept in this browser
     - inside it: drag to move the plane (or a round handle: u, v, î, ĵ), the wheel zooms around the mouse; the mouse position shows in its bottom right corner
 - **The panel** on the right is the graph editor's Properties panel (same look, shared styles): title "Function plotting (N)", sections that fold by their header (remembered), labelled rows, the colour picker. **N**, its chevron or the toolbar button hides it; while hidden, a tab on the right edge brings it back. On phones it starts hidden and opens as a drawer.
-- **Toolbar** (bottom left, hints in the hint line): menu, zoom in, zoom out, start view, play / pause, grid, show / hide the panel, download the plot as PNG
+- **Toolbar** (bottom left, hints in the hint line): zoom in, zoom out, start view (Data: fit the data), play / pause, grid, show / hide the panel; then the buttons every page has, in the shared order (`$lib/toolbar.ts`, settings always at the bottom): open a data file (↑), the plot as PNG (image), **download** (↓: Data mode the table as `.csv`; Functions the shown functions' values as `imge-functions.csv`, x and each f(x) at 201 points across the visible part; greyed out in Linear map and Projection), settings (the gear: How to use)
 - **Grid** (toolbar button, kept): faint squares (minor and major lines) or dots like the graph editor's dot grid; the icon shows the current one, the hint says what a click switches to
 - **Esc menu**: How to use
 - **Kept in this browser** (`localStorage`): mode, functions, parameters (value and range), matrix, u and v (`imge.plot.state`); folded sections (`imge.plot.foldedSections`); the hidden panel (`imge.plot.hidePanel`)
 
-The **Plot** section chooses the mode: Functions, Linear map or Projection; each keeps its own view.
+The **Plot** section chooses the mode: Functions, Linear map, Projection or Data; each keeps its own view.
 
 ## Functions
 
@@ -73,17 +73,48 @@ After the projection figures of *Immersive Linear Algebra* (Ström, Åström, Ak
 - **Animation**: Play drops u's tip down the perpendicular onto v's line (1.6 s); Reset, or the step slider
 - Vector names are drawn as math letters (bold italic serif), in their colours, on the plot and in the panel
 
+## Data
+
+Plot a table of numbers: **drop a file anywhere on the page** (in any mode: it switches to Data), or Mode → **Data (CSV, JSON)** → **Open a file…** (the toolbar's upload button too), or **From the CSV editor** (the table open there, with its titles).
+
+- **Accepted** (`$lib/plot/data.ts`, the list shows in the Data section until a table is open):
+    - `.csv`, `.tsv`, `.txt`: values separated by commas, semicolons or tabs (found from the first line, as the CSV editor does; quotes as in a CSV). The first row becomes the **titles** when it holds text above numbers (`year,sales`); otherwise the columns are A, B, C …
+    - `.json`: an array of objects `[{"x": 1, "y": 2}, …]` (titles = the keys, in the order first met; a missing key is an empty cell), an array of rows `[[1, 2], …]` (a first row of text = titles), or `{"data": [...]}`
+    - `.jsonl`: one object (or row) per line; empty lines skipped; a broken line is named ("line 2 isn't JSON")
+    - a `.txt` (or a file without an ending) starting with `[` is read as JSON, with `{` as JSON Lines
+    - **numbers**: `12`, `-3.5`, `1e3`; with `;` between cells a decimal comma too (`1,5`). A column counts as numbers when every non-empty value is one; dates and words aren't plotted (listed under Series as left out). At most 200 000 rows are read
+- **Guidance**: an empty Data plot shows a dashed box in its middle with what can be dropped, Open a file…, From the CSV editor and the samples; in the other modes the Plot section has a line pointing to Data ("Got a table? Drop a .csv or .json file …")
+- **Samples** (section under Data, and on the empty plot): a name plots it, its ending (`csv ↓`; on the empty plot the file names after "download:") downloads the file as it is, a starting point for one's own data; one file per accepted format, computed sample values (no real measurements), in `static/data/plot/` and listed in its `index.json`:
+    - *Monthly sales (bars)* (`.csv`): sales and costs per month, the month names as X (categories), bars side by side
+    - *Dice rolls (bars)* (`.csv`): how often each face came up in 600 rolls, X whole numbers 1 … 6
+    - *Damped oscillation* (`.csv`, comma, header row): position and velocity of a damped spring over time
+    - *Growth models* (`.csv` with `;` and decimal commas): linear, exponential and logistic growth, 2000 to 2030
+    - *Noisy measurements* (`.json`, array of objects): y about 2x + 1 with noise, x in any order (points); a text column (sensor A / B) left out
+    - *Spiral* (`.jsonl`): an Archimedean spiral, one `{"x", "y"}` per line
+    - *Sine harmonics* (`.tsv`): sin x, sin 3x / 3, sin 5x / 5 and their sum, the start of a square wave
+- **Axes** section:
+    - **X**, at first: a first column of labels when every row has one (month names, cities); else the first column of numbers when there are two or more; else the row number 1, 2, 3 …. The list offers **Numbers** (any column of numbers, Row number) and **Labels (as categories)**: a text column whose distinct values sit at 1, 2, 3 … in the order first met, written under the x axis instead of numbers
+    - **Style**, in two groups, with a line under it saying which kind the data is:
+        - **Discrete** (separate values: months, items, counts): **Bars**, each standing in the space up to halfway to its neighbours (80 % of the smallest gap between X values), several series side by side within it, from 0; or **Points**
+        - **Continuous** (a quantity that changes smoothly: time, distance): **Lines and points**, or **Lines**
+    - The style at first: bars when X is discrete (labels, or at most 24 distinct whole numbers: hours, months, dice faces; 31 years read as continuous); else lines and points when X is in order, like a time series, and points when it isn't, like coordinates. Bars over whole numbers label x at whole numbers only
+- **Series** section: every other column of numbers, each with a tick (shown) and its colour (the curve colours in turn; the colour picker)
+- **The plot**: each axis has **its own scale** (years along x, thousands along y), fitted to the data with a margin when a table opens or X changes; the toolbar's fit button fits again; the wheel and the zoom buttons zoom both axes alike; the grid and labels follow each axis (`View.ppuY`). Points join in row order; dots get smaller when many are on screen
+- **Hover**: the nearest point within 14 px (a bar's top within 24 px) shows its column, (x, y) or (label, y), and row
+- **Kept in this browser**: the table, X, style and series (`imge.plot.data`, apart from the rest: a table too big for the browser's storage is plotted but not kept)
+
 ## Files
 
 | File | What it does |
 |---|---|
 | [src/routes/function_plotting/+page.svelte](../src/routes/function_plotting/+page.svelte) | The page: canvas, the panel's sections, toolbar, dragging, the animation loop, kept state |
 | [src/lib/plot/expr.ts](../src/lib/plot/expr.ts) | The expression parser: text → function of x and parameters, errors with positions |
-| [src/lib/plot/view.ts](../src/lib/plot/view.ts) | Plane ↔ canvas pixels, zoom and pan, grid steps and labels |
+| [src/lib/plot/view.ts](../src/lib/plot/view.ts) | Plane ↔ canvas pixels, zoom and pan, grid steps and labels; an optional own scale for y (`ppuY`, Data mode) |
 | [src/lib/plot/linear.ts](../src/lib/plot/linear.ts) | 2 × 2 maps: apply, determinant, the animation's in-between matrix, presets |
 | [src/lib/plot/vectors.ts](../src/lib/plot/vectors.ts) | Dot product, length, angle, projection of u onto v |
 | [src/lib/plot/calculus.ts](../src/lib/plot/calculus.ts) | Continuity and differentiability on an interval, one-sided slopes, the derivative ([calculus.spec.ts](../src/lib/plot/calculus.spec.ts): the textbook cases) |
-| [src/lib/plot/draw.ts](../src/lib/plot/draw.ts) | Canvas drawing: grid, curves, hover readout, the linear map and projection scenes, handles |
+| [src/lib/plot/data.ts](../src/lib/plot/data.ts) | Data mode, pure: reading .csv / .tsv / .txt / .json / .jsonl, titles, columns of numbers, series, labels as categories, discrete or continuous X and the bars' layout, fitting the view, the nearest point ([data.spec.ts](../src/lib/plot/data.spec.ts)) |
+| [src/lib/plot/draw.ts](../src/lib/plot/draw.ts) | Canvas drawing: grid (a step per axis), curves, hover readout, the linear map and projection scenes, handles, data series (lines, points, bars, category labels) |
 | [src/lib/plot/PlotHelpMenu.svelte](../src/lib/plot/PlotHelpMenu.svelte) | The Esc menu's How to use tab |
 | [src/lib/plot/plot.spec.ts](../src/lib/plot/plot.spec.ts) | Tests for expr.ts, view.ts, linear.ts and vectors.ts |
 | `static/styles/imge.css` ("Properties panel") | The panel's look, shared with the graph editor |
@@ -94,6 +125,9 @@ After the projection figures of *Immersive Linear Algebra* (Ström, Åström, Ak
 - The panel's styles came from the graph editor's component; in `imge.css` the rules that were written as `.properties-panel …` are `.properties-panel.properties-panel …`, the weight they had as scoped styles (otherwise PropColor's monospace hex field wins and the text shrinks)
 
 ## Changes
+
+- 2026-12-05 — Data mode: drop or open a .csv / .tsv / .txt / .json / .jsonl file (or take the CSV editor's table) and plot its columns of numbers, X a column or the row number, lines and / or points, a scale per axis fitted to the data, hover shows the nearest point; kept in this browser; guidance on the empty plot and in the other modes; five sample files (static/data/plot/), one per accepted format
+- 2026-12-05 — Data mode: discrete and continuous styles: bars (each in the space up to halfway to its neighbours, series side by side) for labels as X (months: categories under the axis) or a few whole numbers, lines / points for the rest; X list grouped Numbers / Labels, Style list grouped Discrete / Continuous with a note; samples Monthly sales and Dice rolls
 
 - 2026-11-30 — the plot is a centred frame, resizable by its edges and corners (symmetric, min / max, double-click resets, kept); the slope tick moved to the Plot section, off at first; the linear map's moved grid in dimmed grey
 - 2026-11-30 — continuity and differentiability marks and list per function, f′ dashed, the slope as a line (mouse or x₀, sweep); grid: faint squares or the graph editor's dots (toolbar button); subtler grid and axes

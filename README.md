@@ -15,7 +15,7 @@
 <p align="center">
     <img alt="SvelteKit 2" src="https://img.shields.io/badge/SvelteKit-2-orange?logo=svelte&logoColor=white" />
     <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-orange?logo=svelte&logoColor=white" />
-    <img alt="Version" src="https://img.shields.io/badge/Version-0.43.0-blue" />
+    <img alt="Version" src="https://img.shields.io/badge/Version-0.47.0-blue" />
     <img alt="Project Start" src="https://img.shields.io/badge/project_start-21_Aug_2024-green" />
     <img alt="Last Update" src="https://img.shields.io/github/last-commit/kutaycoskuner/imge" />
 </p>
@@ -60,7 +60,8 @@ npm run test:unit -- --run
 # Docs
 
 - [Matrix calculator](docs/matrix-calculator.md): addition and multiplication with the size rule, each entry of the result written out, description boxes beside the calculation
-- [CSV editor](docs/csv-editor.md): a table and its plain CSV text side by side, kept in the browser, saved copies, upload / drop / download, example tables
+- [CSV editor](docs/csv-editor.md): a table and its plain CSV text side by side, kept in the browser, saved copies, upload / drop / download (CSV, or JSON Lines / XML when every column has a unique title), example tables
+- [Function plotting](docs/function-plotting.md): functions with animated parameters, continuity and slope, linear maps, projection, and data from a dropped CSV / JSON file as points and lines
 - [Keyboard layout](docs/keyboard-layout.md): the keyboard layout page, layers, the keyboards, the keymap file format
 - [Keyboard site](docs/keyboard-site.md): the keyboard page alone on a self-hosted server, without personal links (`SITE=keyboard` build, Docker image, homelab deploy; the page is the site's root `/`)
 - [Graph editor canvas](docs/graph-editor-canvas.md): current feature set, camera, coordinate system, zoom, dot grid
@@ -132,7 +133,8 @@ The live site counts visits with a self-hosted analytics script (archrium); loca
 - [x] versioned graph format (now v7: nodes are id, type, typeVersion, position, ports with a kind, and content defined by their type; links have shape, arrow, line and mark), older files upgraded on load; a sample per version in static/data/samples, a sample node per node type version in static/data/node-types
 - [x] example graphs in the Esc menu, grouped by category (mind mapping, math, circuits, software architecture, UI layout, other) (mind map, flowchart, search tree, lattice, architecture map, release process, UML class diagram, UI wireframes and a screen flow), one per kind of graph in [docs/graph-types.md](docs/graph-types.md)
 - [x] keyboard layout page: what each key does with and without modifiers (Shift, Ctrl, Alt and their combinations), on an ANSI or ISO keyboard coloured by category, and in a list with search; click or press a key to bind it, hold modifiers to see their layer; labels from your own keyboard layout (Chrome, Edge); JSON open / drop / download, examples (the graph editor's shortcuts, opened on a first visit; FPS game); profiles: several layouts saved in the browser under names, switched in the Esc menu, the active one saving every change (save over, rename, download, delete); toolbar at the bottom left (menu, open, save, download) and the Esc menu in tabs: Config, Saved, Examples, How to use
-- [x] csv editor: a table and its plain CSV text side by side (or one of them), both editing the same data; optional column titles and colours, edit marks; kept in the browser after every change, saved copies under a name (Esc menu); upload, drop or download (comma, semicolon or tab); example tables (Ankara places, world capitals, unit circle, route points); the graph editor's toolbar and hint line
+- [x] csv editor: a table and its plain CSV text side by side (or one of them), both editing the same data; optional column titles and colours, edit marks; kept in the browser after every change, saved copies under a name (Esc menu); upload, drop or download (comma, semicolon or tab; JSON Lines or XML when every column has a unique title); example tables (Ankara places, world capitals, unit circle, route points); the graph editor's toolbar and hint line
+- [x] function plotting: y = f(x) with parameters on sliders that animate, continuity / differentiability marks, f′ and the slope as a line; linear maps of the plane animated from the identity; the projection of u onto v; Data mode: drop a .csv / .tsv / .txt / .json / .jsonl file (or take the CSV editor's table) and plot its columns of numbers as lines and points, a scale per axis
 - [ ] vertical / horizontal frameworks
 - [ ] node content editing
 - [ ] add / remove ports

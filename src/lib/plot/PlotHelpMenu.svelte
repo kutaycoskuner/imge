@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-30
+	//   last update     : 2026-12-05
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -56,6 +56,18 @@
 				{ input: 'Cyan arrow', text: 'The projection of u onto v’s line (dashed): the point of the line closest to u' },
 				{ input: 'Dashed line, square', text: 'u − proj, perpendicular to v (the right angle); θ: the angle between u and v' },
 				{ input: 'Play', text: 'u’s tip drops onto v’s line; the numbers: |u|, |v|, u · v, θ, the projection' }
+			]
+		},
+		{
+			section: 'Data (CSV, JSON)',
+			rows: [
+				{ input: 'Drop a file', text: 'Anywhere on the page (or Open a file…, or the toolbar’s upload button): it is plotted in Data mode' },
+				{ input: '.csv .tsv .txt', text: 'Values separated by , ; or tab; a first row of text above numbers becomes the titles; 1,5 counts when ; separates the cells' },
+				{ input: '.json .jsonl', text: 'An array of objects [{"x": 1, "y": 2}, …] or of rows; JSON Lines: one object per line' },
+				{ input: 'From the CSV editor', text: 'Plots the table open in the CSV editor, with its titles' },
+				{ input: 'Axes, Series', text: 'X: a column of numbers, a column of labels (months, names: categories) or the row number; every other column of numbers a series with its colour' },
+				{ input: 'Style', text: 'Discrete (months, items, counts): bars, each up to halfway to its neighbours, series side by side, or points. Continuous (time, distance): lines and points, or lines. At first bars for labels or a few whole numbers' },
+				{ input: 'Hover / corners button', text: 'The nearest point with its row / fit the data again (each axis has its own scale)' }
 			]
 		},
 		{

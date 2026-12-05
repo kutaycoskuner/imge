@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : unknown (before 2026-10-14), Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-12-04
+	//   last update     : 2026-12-05
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -12,10 +12,13 @@
 	// look (filled -> hollow -> hidden -> filled), canvas / text view (experimental), Properties
 	// panel on / off,
 	// undo / redo (also Ctrl+Z / Ctrl+Y; the only way on a touch screen),
-	// add node at the screen center, open graph (opens the Esc menu), export (download) and
-	// export as image (a flyout with PNG / JPG / SVG, $lib/graph/export-image.ts). Hover hints show each button's key in [brackets], drawn as key caps
-	// by AssistanceMsg. Camera changes go through $lib/camera.ts; export is dispatched to
-	// the page. The buttons are a data list (`buttons`); their icons live in $lib/icons.
+	// add node at the screen center; then the buttons every page has, in the shared order and
+	// with the shared icons ($lib/toolbar.ts): open graph (opens the Esc menu), export as image
+	// (a flyout with PNG / JPG / SVG, $lib/graph/export-image.ts), download, and at the bottom
+	// settings (a gear: the Esc menu on its Config tab, so the options are one click away).
+	// Hover hints show each button's key in [brackets], drawn as key caps by AssistanceMsg.
+	// Camera changes go through $lib/camera.ts; export is dispatched to the page. The buttons
+	// are a data list (`buttons`); their icons live in $lib/icons.
 	import { browser } from '$app/environment';
 	import { onMount, onDestroy } from 'svelte';
 	import { createEventDispatcher } from 'svelte';
@@ -92,10 +95,8 @@
 	import IconUndo from '$lib/icons/icon-undo.svelte';
 	import IconRedo from '$lib/icons/icon-redo.svelte';
 	import { undo, redo } from '$lib/graph/history';
+	import { arrangeTools, COMMON_ICONS } from '$lib/toolbar';
 	import IconSidebarRight from '$lib/icons/icon-sidebar-right.svelte';
-	import IconChevronUp from '$lib/icons/icon-chevron-up.svelte';
-	import IconChevronDown from '$lib/icons/icon-chevron-down.svelte';
-	import IconImage from '$lib/icons/icon-image.svelte';
 
 	// transpose: switch between left-to-right and top-to-bottom; the layout turns around node centres
 	$: direction = $graph.metadata.direction;
@@ -214,7 +215,7 @@
 		flyout?: boolean; // opens the image formats next to it
 	};
 	let buttons: ToolbarButton[];
-	$: buttons = [
+	$: buttons = arrangeTools([
 		{ id: 'zoom-in', icon: IconPlus, hint: 'Zoom In [+]', action: zoomIn },
 		{ id: 'zoom-out', icon: IconMinus, hint: 'Zoom Out [-]', action: zoomOut },
 		{ id: 'add-node', icon: IconAddNode, hint: 'Add Node [Shift+A] at mouse', action: addNode },
@@ -271,10 +272,11 @@
 			hint: $showPropertiesPanel ? 'Hide Properties [N]' : 'Show Properties [N]',
 			action: toggleProperties
 		},
-		{ id: 'open', icon: IconChevronUp, hint: 'Open Graph [Esc]', action: openGraphMenu },
-		{ id: 'download', icon: IconChevronDown, hint: 'Download Graph [Ctrl+Shift+S]', action: exportGraph },
-		{ id: 'image', icon: IconImage, hint: 'Export as Image (PNG / JPG / SVG)', action: toggleImageMenu, flyout: true }
-	];
+		{ id: 'open', icon: COMMON_ICONS.open, hint: 'Open Graph [Esc]', action: openGraphMenu },
+		{ id: 'image', icon: COMMON_ICONS.image, hint: 'Export as Image (PNG / JPG / SVG)', action: toggleImageMenu, flyout: true },
+		{ id: 'download', icon: COMMON_ICONS.download, hint: 'Download Graph [Ctrl+Shift+S]', action: exportGraph },
+		{ id: 'settings', icon: COMMON_ICONS.settings, hint: 'Settings: folder, saving, graph direction, links and ports [Esc]', action: openGraphMenu }
+	]);
 </script>
 
 <!-- Template: one button per toolbar entry -->
@@ -285,6 +287,7 @@
 			class:image-export={button.flyout}
 			role="button"
 			tabindex="0"
+			aria-label={button.hint}
 			on:click={button.action}
 			on:keydown={(event) => event.key === 'Enter' && button.action()}
 			on:mouseenter={() => handleMouseOver(button.hint)}

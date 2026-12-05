@@ -2,34 +2,35 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-29
+	//   last update     : 2026-12-05
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
 	// The CSV editor page (/csv_editor): a table and its plain CSV text, side by side or one at
 	// a time (Split / Table / Text). Both edit the same data: typing in the text updates the
 	// table at once; the text is written again from the table when you leave it.
-	//   - top bar: the table's name (the file name), the delimiter, and the optional column
-	//     titles ("row 1 → titles" takes a file's header row as titles, and back)
+	//   - top bar: the table's name (the file name), the download format ("as": .csv, .jsonl,
+	//     .xml; the last two need a unique title on every column, and a guide line under the
+	//     bar says how until they have one; the text side then shows that format as a read-only
+	//     preview), the delimiter, and the optional column titles
+	//     ("row 1 → titles" takes a file's header row as titles, and back)
 	//   - columns: an optional title and a colour, kept with each saved table but not written to
 	//     the file unless asked when downloading; dragged to reorder
 	//   - edited cells marked in autumn yellow with a ! (since opened, or since the last download)
 	//   - toolbar at the bottom left, as the graph editor's and the keyboard page's (data only;
-	//     styles .access-* in imge.css): menu, view, new, open a file, save in this browser,
-	//     download (lists the edited cells first); hover hints and what happened in the hint
+	//     styles .access-* in imge.css; the shared order of $lib/toolbar.ts): view, new, open a
+	//     file, save in this browser,
+	//     download as CSV, JSON Lines or XML (the last two when every column has a unique
+	//     title; lists the edited cells first), settings at the bottom; hover hints and what happened in the hint
 	//     line (AssistanceMsg); a file dropped on the page opens too
 	//   - Esc menu: Saved (tables saved in this browser), Examples, How to use
 	// State and actions: $lib/csv/store.ts; data and rules: $lib/csv/csv.ts.
 	// Details: docs/csv-editor.md
 	import { onMount, tick } from 'svelte';
 	import AssistanceMsg from '$lib/components/AssistanceMsg.svelte';
+	import { arrangeTools, COMMON_ICONS } from '$lib/toolbar';
 	import IconExclamation from '$lib/icons/icon-exclamation.svelte';
-	import IconGear from '$lib/icons/icon-gear.svelte';
 	import IconSidebarRight from '$lib/icons/icon-sidebar-right.svelte';
-	import IconPlus from '$lib/icons/icon-plus.svelte';
-	import IconChevronUp from '$lib/icons/icon-chevron-up.svelte';
-	import IconChevronDown from '$lib/icons/icon-chevron-down.svelte';
-	import IconFloppy from '$lib/icons/icon-floppy.svelte';
 	import IconUpload from '$lib/icons/icon-upload.svelte';
 	import CsvSavedMenu from '$lib/csv/CsvSavedMenu.svelte';
 	import CsvExamplesMenu from '$lib/csv/CsvExamplesMenu.svelte';
@@ -52,6 +53,7 @@
 		firstRowAsTitles,
 		titlesAsFirstRow
 	} from '$lib/csv/csv';
+	import { EXPORT_FORMATS, keysProblem, toJsonl, toXml, type ExportFormat } from '$lib/csv/formats';
 	import {
 		VIEWS,
 		csvDoc,
@@ -104,6 +106,14 @@
 	let showDownload = $state(false);
 	let clearMarks = $state(true);
 	let writeTitles = $state(false);
+	// the download format: JSON Lines and XML need a unique title on every column
+	let format = $state<ExportFormat>('csv');
+	let jsonNumbers = $state(true);
+	let keysWhyNot = $derived(keysProblem($csvDoc));
+	let shownFormat = $derived<ExportFormat>(keysWhyNot ? 'csv' : format);
+	// the text side in the chosen format (JSON Lines / XML: a read-only preview of the download)
+	let preview = $derived(shownFormat === 'jsonl' ? toJsonl($csvDoc, jsonNumbers) : shownFormat === 'xml' ? toXml($csvDoc) : '');
+	let downloadName = $derived(fileNameOf($csvDoc, EXPORT_FORMATS.find((f) => f.id === shownFormat)!.ext));
 	let draggedColumnId: string | null = $state(null);
 	let dropping = $state(false);
 
@@ -116,14 +126,14 @@
 		hint(`${viewLabel($csvView)} (click: ${viewLabel(nextView().id).toLowerCase()})`);
 	}
 
-	const TOOLS = [
-		{ id: 'menu', icon: IconGear, hint: () => 'Saved tables, examples and help [Esc]', action: () => menuOpen.set(true) },
+	const TOOLS = arrangeTools([
 		{ id: 'view', icon: IconSidebarRight, hint: () => `${viewLabel($csvView)} (click: ${viewLabel(nextView().id).toLowerCase()})`, action: cycleView },
-		{ id: 'new', icon: IconPlus, hint: () => 'New empty table', action: newTable },
-		{ id: 'open', icon: IconChevronUp, hint: () => 'Open a .csv / .tsv / .txt file, or drop one on the page', action: pickCsvFile },
-		{ id: 'save', icon: IconFloppy, hint: () => 'Save in this browser under a name (list: Esc menu, Saved)', action: () => saveOpenTable() },
-		{ id: 'download', icon: IconChevronDown, hint: () => `Download as ${fileNameOf($csvDoc)} (lists the edited cells first)`, action: () => (showDownload = true) }
-	];
+		{ id: 'new', icon: COMMON_ICONS.new, hint: () => 'New empty table', action: newTable },
+		{ id: 'open', icon: COMMON_ICONS.open, hint: () => 'Open a .csv / .tsv / .txt file, or drop one on the page', action: pickCsvFile },
+		{ id: 'save', icon: COMMON_ICONS.save, hint: () => 'Save in this browser under a name (list: Esc menu, Saved)', action: () => saveOpenTable() },
+		{ id: 'download', icon: COMMON_ICONS.download, hint: () => `Download as ${downloadName} (lists the edited cells first; the format: "as" at the top)`, action: () => (showDownload = true) },
+		{ id: 'settings', icon: COMMON_ICONS.settings, hint: () => 'Settings: saved tables, examples and help [Esc]', action: () => menuOpen.set(true) }
+	]);
 	const hint = (message: string) => assistanceMsg.set(message);
 	const unhint = () => assistanceMsg.set('');
 
@@ -236,7 +246,7 @@
 	}
 
 	function download() {
-		downloadOpen(titled && writeTitles, clearMarks);
+		downloadOpen(titled && writeTitles, clearMarks, shownFormat, jsonNumbers);
 		showDownload = false;
 	}
 </script>
@@ -258,7 +268,16 @@
 		<label class="field" title="The file name for downloading and saving">
 			<span class="label">name</span>
 			<input class="name-input" value={$csvDoc.name} oninput={(e) => edit((d) => ({ ...d, name: e.currentTarget.value }))} spellcheck="false" />
-			<span class="label">.csv</span>
+		</label>
+
+		<!-- the download format, in view: JSON Lines and XML need a unique title on every column -->
+		<label class="field" title={keysWhyNot ? `JSON Lines and XML need a unique title on every column: ${keysWhyNot}` : 'The format the ↓ button downloads'}>
+			<span class="label">as</span>
+			<select value={shownFormat} onchange={(e) => (format = e.currentTarget.value as ExportFormat)}>
+				{#each EXPORT_FORMATS as f (f.id)}
+					<option value={f.id} disabled={f.id !== 'csv' && !!keysWhyNot}>.{f.ext} ({f.label}){f.id !== 'csv' && keysWhyNot ? ': needs titles' : ''}</option>
+				{/each}
+			</select>
 		</label>
 
 		<label class="field" title="What separates the cells in the text and the downloaded file">
@@ -302,6 +321,12 @@
 		</button>
 	</div>
 
+	{#if keysWhyNot}
+		<p class="guide">
+			Also downloads as <strong>.jsonl</strong> (JSON Lines) or <strong>.xml</strong> once every column has a title and no two are the same: type them in the column
+			headers, or press <em>row 1 → titles</em> when the first row holds them. Now: {keysWhyNot}.
+		</p>
+	{/if}
 	<p class="status" aria-live="polite">
 		{#each statusParts as part, i (i)}{#if i > 0}<span class="sep">{' · '}</span>{/if}<span class:edits={part.edits}>{part.text}</span>{/each}
 	</p>
@@ -378,13 +403,21 @@
 		<!-- PLAIN TEXT -->
 		{#if $csvView !== 'table'}
 			<div class="text-pane">
+				{#if shownFormat !== 'csv'}
+					<!-- the text side follows the "as" choice: JSON Lines / XML as a preview of the download -->
+					<p class="text-label">
+						Preview of {downloadName}, read only: edit in the table, or switch <em>as</em> to .csv to edit the text
+					</p>
+				{/if}
 				<textarea
 					class="csv-text"
-					value={text}
+					class:preview={shownFormat !== 'csv'}
+					value={shownFormat === 'csv' ? text : preview}
+					readonly={shownFormat !== 'csv'}
 					spellcheck="false"
-					aria-label="The table as CSV text"
+					aria-label={shownFormat === 'csv' ? 'The table as CSV text' : `Preview of ${downloadName}`}
 					placeholder="Type or paste CSV here (one row per line, cells separated by the delimiter), or drop a .csv file on the page"
-					onfocus={onTextFocus}
+					onfocus={() => shownFormat === 'csv' && onTextFocus()}
 					onblur={() => (textFocused = false)}
 					oninput={onTextInput}
 					onpaste={onTextPaste}
@@ -402,7 +435,23 @@
 {#if showDownload}
 	<div class="modal-backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && (showDownload = false)}>
 		<div class="modal-content" role="dialog" aria-label="Download">
-			<h2>Download {fileNameOf($csvDoc)}</h2>
+			<h2>Download {downloadName}</h2>
+			<div class="formats" role="radiogroup" aria-label="Format">
+				<span class="label">format</span>
+				{#each EXPORT_FORMATS as f (f.id)}
+					<label class="format" class:disabled={f.id !== 'csv' && keysWhyNot} title={f.id !== 'csv' && keysWhyNot ? `Needs a unique title on every column: ${keysWhyNot}` : `.${f.ext}`}>
+						<input type="radio" name="format" value={f.id} disabled={f.id !== 'csv' && !!keysWhyNot} checked={shownFormat === f.id} onchange={() => (format = f.id)} />
+						{f.label}
+					</label>
+				{/each}
+			</div>
+			{#if keysWhyNot}
+				<p class="format-note">JSON Lines and XML need a unique title on every column ({keysWhyNot}); type them in the column headers, or use "row 1 → titles".</p>
+			{:else if shownFormat === 'jsonl'}
+				<p class="format-note">One object per row, the titles as keys.</p>
+			{:else if shownFormat === 'xml'}
+				<p class="format-note">A &lt;row&gt; per row; the titles as element names (or &lt;field name="…"&gt; when a title can't be one).</p>
+			{/if}
 			{#if changes.length > 0}
 				<p class="modal-summary"><strong>{changes.length}</strong> edited cell{changes.length === 1 ? '' : 's'} since the table was opened:</p>
 				<div class="changes-list-container">
@@ -426,8 +475,11 @@
 			{:else}
 				<p class="no-changes-text">No cells edited since the table was opened.</p>
 			{/if}
-			{#if titled}
+			{#if titled && shownFormat === 'csv'}
 				<label class="check" title="Untitled columns get their letter"><input type="checkbox" bind:checked={writeTitles} /> write the column titles as the first row</label>
+			{/if}
+			{#if shownFormat === 'jsonl'}
+				<label class="check" title="A column whose every value is a plain number (empty cells: null); a column with codes like 007 stays text"><input type="checkbox" bind:checked={jsonNumbers} /> columns of numbers as numbers</label>
 			{/if}
 			<div class="modal-actions">
 				<button type="button" class="small" onclick={() => (showDownload = false)}>Cancel</button>
@@ -586,6 +638,19 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* guidance under the top bar: how to get the other formats */
+	.guide {
+		flex-shrink: 0;
+		margin: 0.5rem 0 0;
+		padding: 0.35rem 0.6rem;
+		font-size: 0.78rem;
+		line-height: 1.45;
+		border-left: 2px solid var(--col-selected);
+		background: color-mix(in srgb, var(--col) 5%, transparent);
+		border-radius: 0 4px 4px 0;
+		overflow-wrap: anywhere;
+	}
+
 	.status .edits {
 		color: #e67e22;
 	}
@@ -615,6 +680,23 @@
 
 	.text-pane {
 		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	/* above a JSON Lines / XML preview: what it is and how to edit */
+	.text-label {
+		flex-shrink: 0;
+		margin: 0;
+		font-size: 0.75rem;
+		opacity: 0.7;
+		overflow-wrap: anywhere;
+	}
+
+	.csv-text.preview {
+		border-style: dashed;
+		border-color: color-mix(in srgb, var(--col) 25%, transparent);
+		cursor: default;
 	}
 
 	.csv-text {
@@ -946,5 +1028,34 @@
 
 	.small.confirm {
 		font-weight: 600;
+	}
+
+	/* the download format: CSV, JSON Lines, XML */
+	.formats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3rem 0.9rem;
+		margin: 0.2rem 0 0.5rem;
+		font-size: 0.85rem;
+	}
+
+	.format {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		cursor: pointer;
+	}
+
+	.format.disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.format-note {
+		margin: 0 0 0.7rem;
+		font-size: 0.8rem;
+		opacity: 0.7;
+		overflow-wrap: anywhere;
 	}
 </style>

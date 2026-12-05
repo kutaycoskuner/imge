@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-30
+//   last update     : 2026-12-05
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -10,8 +10,9 @@
 // existing out / in ports and every content key its node type defines; its node type table
 // names each type's current version and content keys; the example keeps the guide's own
 // spacing rule (boxes 40 apart, group children 64 inside); every example the guide names is
-// in the editor's Examples. A change to the format, a node type or the examples that the
-// guide doesn't follow fails here.
+// in the editor's Examples; its plotting section's CSV example reads in Data mode with every
+// column as numbers, and the pages it links exist. A change to the format, a node type, the
+// examples or the data reader that the guide doesn't follow fails here.
 // Run: npm run test:unit -- --run
 // -----------------------------------------------------------------------------------------
 
@@ -19,6 +20,10 @@ import { describe, it, expect } from 'vitest';
 import guideRaw from '../../../static/llms.txt?raw';
 import { migrateGraph, CURRENT_GRAPH_VERSION } from './migrations';
 import { nodeType, NODE_TYPES } from './node-types';
+import { readDataFile, numericColumns } from '../plot/data';
+
+// the pages there are (their route folders), to check the links the guide gives
+const pages = Object.keys(import.meta.glob('../../routes/*/+page.svelte')).map((p) => p.split('/').at(-2));
 import examples from '../../../static/data/examples/index.json';
 
 // the guide's text with plain line ends (a Windows checkout gives CRLF)
@@ -111,5 +116,22 @@ describe('instructions for AI tools (static/llms.txt)', () => {
 		// a new ready type (other than the embedded graph node) should be added to the guide
 		const listed = new Set(rows.map((r) => r.type));
 		expect(NODE_TYPES.filter((t) => t.ready && t.id !== 'graph' && !listed.has(t.id)).map((t) => t.id)).toEqual([]);
+	});
+});
+
+describe('instructions for AI tools: plots instead of graphs (section 11)', () => {
+	it('its CSV example is read by Data mode with every column as numbers and X first', () => {
+		const csv = guide.match(/```csv\n([\s\S]*?)```/)![1];
+		const table = readDataFile(csv, 'example.csv');
+		if ('error' in table) throw new Error(table.error);
+		expect(table.titles).toEqual(['year', 'population_millions', 'births_per_1000']);
+		expect(numericColumns(table)).toEqual([true, true, true]);
+	});
+
+	it('names pages that exist', () => {
+		for (const route of ['function_plotting', 'csv_editor']) {
+			expect(guide).toContain(`https://kutaycoskuner.github.io/imge/${route}`);
+			expect(pages, route).toContain(route);
+		}
 	});
 });

@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-29
+	//   last update     : 2026-12-05
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -49,6 +49,8 @@
 				{ input: 'Saved tab', text: 'Every saved table: open, save over, download or delete' },
 				{ input: 'Open a file', text: 'Pick a .csv, .tsv or .txt (the ↑ button) or drop one on the page; the delimiter is found by itself' },
 				{ input: 'Download', text: 'The ↓ button: the table as name.csv, with the delimiter chosen at the top' },
+				{ input: 'JSON Lines, XML', text: 'Also in the download dialog when every column has a title and no two are the same: one object (or <row>) per row, the titles as names' },
+				{ input: 'Plot it', text: 'Function plotting → Data → From the CSV editor plots this table’s columns of numbers' },
 				{ input: 'New', text: 'An empty 3 × 3 table (the + button); asks first when the open one has changes' }
 			]
 		},

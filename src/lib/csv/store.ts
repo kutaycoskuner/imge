@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-29
+//   last update     : 2026-12-05
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -11,8 +11,9 @@
 //     later visit continues where you were (a first visit, or one that kept only an empty
 //     table, opens the first example table, static/data/csv/index.json); the view too
 //   - copies saved under a name (`savedTables`): save, open, download, delete
-//   - files: open (upload or drop; delimiter detected), download (the page asks first and
-//     lists the edited cells)
+//   - files: open (upload or drop; delimiter detected), download as CSV, JSON Lines or XML
+//     (the page asks first and lists the edited cells; the last two need unique titles,
+//     formats.ts)
 //   - messages: `csvStatus` for the page's status line, and the same text for a moment in
 //     the hint line (assistanceMsg), as the graph editor and the keyboard page do
 // Replacing a table that changed since it was opened, saved or downloaded asks first.
@@ -41,6 +42,7 @@ import {
 	firstRowAsTitles,
 	isBlankDoc
 } from './csv';
+import { EXPORT_FORMATS, keysProblem, toJsonl, toXml, type ExportFormat } from './formats';
 
 export type CsvView = 'table' | 'split' | 'text';
 export const VIEW_KEY = 'imge.csvEditor.view';
@@ -177,8 +179,8 @@ export function pickCsvFile(): void {
 }
 
 /** Saves text as a file in the browser's downloads. */
-function saveFile(text: string, fileName: string): void {
-	const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+function saveFile(text: string, fileName: string, mime = 'text/csv'): void {
+	const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }));
 	const link = document.createElement('a');
 	link.href = url;
 	link.download = fileName;
@@ -192,15 +194,20 @@ function saveFile(text: string, fileName: string): void {
  * Downloads the open table (the page asks first, listing the edited cells).
  *
  * Args:
- *     withTitles: write the column titles as the first row.
+ *     withTitles: CSV: write the column titles as the first row.
  *     clearMarks: the downloaded values become the original (no edit marks).
+ *     format: csv, jsonl or xml (the last two only when keysProblem finds none; else CSV).
+ *     numbers: JSON Lines: plain numbers as numbers.
  */
-export function downloadOpen(withTitles: boolean, clearMarks: boolean): void {
+export function downloadOpen(withTitles: boolean, clearMarks: boolean, format: ExportFormat = 'csv', numbers = false): void {
 	const doc = get(csvDoc);
-	saveFile(toCsv(doc, withTitles), fileNameOf(doc));
+	const use = format !== 'csv' && keysProblem(doc) ? 'csv' : format;
+	const kind = EXPORT_FORMATS.find((f) => f.id === use)!;
+	const text = use === 'jsonl' ? toJsonl(doc, numbers) : use === 'xml' ? toXml(doc) : toCsv(doc, withTitles);
+	saveFile(text, fileNameOf(doc, kind.ext), kind.mime);
 	if (clearMarks) csvDoc.set(acceptChanges(doc));
 	cleanSnapshot.set(snapshotOf(get(csvDoc)));
-	say(`Downloaded ${fileNameOf(doc)}`);
+	say(`Downloaded ${fileNameOf(doc, kind.ext)}`);
 }
 
 /** Saves a copy of the open table in this browser under a name (given by the Saved tab, or

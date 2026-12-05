@@ -55,14 +55,14 @@ The chips show how many bindings each layer has. A modifier key itself can be bo
 
 ## Files
 
-**Toolbar** at the bottom left, placed and styled as the graph editor's (`.access-*` in `static/styles/imge.css`); hovering a button shows what it does in the hint line:
+**Toolbar** at the bottom left, placed and styled as the graph editor's (`.access-*` in `static/styles/imge.css`), top to bottom in the order every page shares (`$lib/toolbar.ts`: settings always at the bottom, download above it); hovering a button shows what it does in the hint line:
 
 | Button | Does |
 |---|---|
-| gear | opens the Esc menu (settings, saved layouts and help) |
 | ↑ | opens a layout file (`.json`) from your computer |
 | disk | saves the open layout as a profile under its name, and changes then go into it (a name already saved asks to save over it); the result shows in the hint line |
 | ↓ | downloads the open layout as `<name>.json` |
+| gear | opens the Esc menu (settings, saved layouts and help) |
 
 The **Esc menu** (**Esc** or the gear), in four tabs like the graph editor's menu:
 

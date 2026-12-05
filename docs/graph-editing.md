@@ -39,6 +39,7 @@ State as of 2026-10-23.
 | **Ctrl**+drag node (Cmd) | Take it out of its group: on release it leaves its group, or joins the group it was dropped in. |
 | Drag a group's corner mark | Resize the group (bottom right); never smaller than its children plus a 64-unit margin. |
 | Drag a text or image node's corner handle | Scale it (bottom right; steps of 0.25, **Alt** = free); see [graph-text-and-images.md](graph-text-and-images.md#scale). |
+| Toolbar gear (at the bottom) | Settings: opens the Esc menu on its **Config** tab (folder, saving, graph direction, links and ports), so the options are a click away without knowing Esc. |
 | Toolbar "Add Node" | New node at the screen center. |
 | **Shift+A** | New node centered on the mouse; made inside a group's frame, it joins that group. |
 | Double-click the name, or **F2** | Edit the node's name. Enter or clicking away saves; Esc cancels (without opening the menu); an empty name keeps the old one. On a text node: edit its text in a field over several lines (Enter = new line, **Ctrl+Enter** or clicking away saves). |
@@ -345,6 +346,7 @@ Types: `Graph`, `GraphNode`, `Link` come from `src/lib/graph/types.ts`; `Point` 
 
 ## Changes
 
+- 2026-12-05 — settings button (a simple outlined gear) at the bottom of the toolbar: opens the Esc menu on its Config tab, as the CSV editor's and keyboard layout's toolbars do
 - 2026-12-04 — Avoid overlaps: calmer routes (turns cost more than sharing or crossing, never doubling back, links of one port share freely, routes straightened afterwards, nudging never makes a hook); for a clear arrangement of the nodes themselves: Augment → Tidy layout ([graph-augmentations.md](graph-augmentations.md#tidy-layout))
 - 2026-12-04 — two display modes: Avoid overlaps (links routed around nodes and each other: A\* on a grid with bend, overlap and crossing costs, then spread apart; routing.ts) and Highlight what a selected node is linked to (on at first); toolbar buttons and Esc menu → Config → Links
 - 2026-11-26 — Tab opens the selected graph node, Shift+Tab goes back out

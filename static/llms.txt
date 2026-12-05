@@ -2,6 +2,7 @@
 
 imge (https://kutaycoskuner.github.io/imge/) is a graph editor in the browser. A graph is one JSON file in the format below.
 The editor checks only the format name and version on load and then trusts the file: a missing field breaks it. Follow these rules exactly and answer with the JSON.
+First decide: if the request is about values (a formula, measurements, a time series, x / y points) rather than things and their relations, a plot fits better than a graph: follow section 11 instead.
 
 ## 1. Output rules
 
@@ -160,3 +161,47 @@ A node takes the box from (x, y) to (x + w, y − h). Sizes at scale 1, in world
 ```
 
 More: every example's file is in https://github.com/kutaycoskuner/imge/tree/main/static/data/examples; the format in detail: docs/graph-format.md in the same repository.
+
+## 11. Not a graph? Use function plotting
+
+imge also plots: https://kutaycoskuner.github.io/imge/function_plotting. When the request is about **values** rather than things and their relations, answer for that page instead of with a graph file, and say why in one sentence:
+
+- a formula or a family of curves (`y = x^2`, a sine wave, "how does a change the curve") → **Functions** mode: give the lines to type
+- numbers to compare or follow: measurements, a time series, a table of results, x / y points, a fit to check → **Data** mode: give a data file
+- a 2 × 2 matrix acting on the plane, or the projection of one vector onto another → **Linear map** / **Projection** mode: give the numbers to enter
+
+Functions mode (one formula per Function section, after `y =`):
+
+- `x`, numbers (`2`, `0.5`, `1e-3`), `+ - * / ^`, parentheses; `2x` and `3(x+1)` multiply; names are whole words, so write `a*x`, not `ax`
+- `sin cos tan asin acos atan sinh cosh tanh exp ln log` (base 10) `sqrt abs floor ceil round sign`, `min max pow` with two values; constants `pi`, `e`, `tau`
+- every other name (`a`, `b`, `k`) becomes a parameter with a slider (−5 … 5, editable) that can be animated (▶)
+
+Data mode: write the data as a file the page reads. Use CSV unless the user's data is already JSON:
+
+1. CSV: one header row of titles, then one row per record; commas between cells; numbers with a dot (`3.25`), no thousands separators, no units in the cells (put the unit in the title: `temperature_c`); quote a cell that holds a comma
+2. the first column is X (put it first): numbers (time, year, x) or labels (`Jan`, `Feb` … or product names); every other column of numbers becomes a series; for lines, sort the rows by X
+3. discrete or continuous: labels as X, or a few whole numbers (at most 24: months 1 … 12, dice faces), start as **bars**, side by side per series, each up to halfway to its neighbours (monthly sales, counts per category); more or fractional X values start as lines and points (a quantity over time, measurements). **Axes → Style** switches either way (a few years of a trend: Lines and points); tell the user which one to pick
+4. only numbers in the series columns; dates are not plotted (write a year, a month name or a day number instead; a further text column is listed as left out, which is fine)
+5. JSON instead: an array of objects `[{"x": 1, "y": 2}, …]` (`.json`) or one object per line (`.jsonl`); keys are the titles
+6. at most 200 000 rows; suggest a file name ending in `.csv` (or `.json` / `.jsonl`)
+
+```csv
+year,population_millions,births_per_1000
+2000,64.3,21.4
+2005,68.1,19.9
+2010,72.6,18.1
+2015,78.3,16.7
+2020,83.4,14.9
+```
+
+(A made-up example; when the user gives no numbers, say that yours are made up too.)
+
+End the answer with how the user checks it:
+
+1. Save the text as `name.csv` and open https://kutaycoskuner.github.io/imge/function_plotting
+2. Drop the file anywhere on the page (or Mode → Data → Open a file…); the plot fits the data
+3. In the panel, **Data**: rows × columns as expected; **Axes → X**: the intended column; **Style**: Bars for discrete data, Lines and points for continuous; **Series**: one tick per column to plot, and "Not numbers (left out)" lists only label columns
+4. Hover a point: its column, (x, y) and row number show; compare one or two with the table
+5. For a formula: hover the curve for f(x) at that x; the Breaks list under each function names jumps, holes, asymptotes and corners
+
+The page has samples to start from (Data → Samples; each downloadable): a .csv, a .csv with `;` and decimal commas, a .json, a .jsonl and a .tsv. A table can also be pasted into the CSV editor (https://kutaycoskuner.github.io/imge/csv_editor) and plotted from there (Data → From the CSV editor).

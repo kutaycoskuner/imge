@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-30
+//   last update     : 2026-12-05
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -10,13 +10,14 @@
 // where it isn't defined or jumps across the screen, e.g. tan at pi/2), a point readout, the
 // linear map scene (the moved grid, the unit square, î and ĵ with handles, a small "F" that
 // shows whether the plane is flipped) and the projection scene (u onto v, after the figures
-// of "Immersive Linear Algebra"). Vector names are drawn as math letters (italic serif).
+// of "Immersive Linear Algebra") and data series (Data mode: lines and / or points; the grid
+// then has a step per axis, View.ppuY). Vector names are drawn as math letters (italic serif).
 // Colours come from the page's theme (Theme, read from the CSS variables by the page).
 // The math lives in view.ts and linear.ts; this file only draws.
 // Details: docs/function-plotting.md
 // -----------------------------------------------------------------------------------------
 
-import { toScreen, toPlane, bounds, niceStep, label, type View, type Size } from './view';
+import { toScreen, toPlane, bounds, niceStep, label, ppuYOf, type View, type Size } from './view';
 import { apply, det, type Mat2 } from './linear';
 import { project, angle, length, scale, dot, mix, type Vec } from './vectors';
 import { slopesDiffer, type SpecialPoint } from './calculus';
@@ -40,23 +41,30 @@ export const CURVE_COLORS = ['#0090ff', '#e5484d', '#30a46c', '#f76b15', '#6e56c
 /** î, ĵ, the unit square, the F shape. */
 export const LINEAR_COLORS = { i: '#30a46c', j: '#e5484d', square: '#f5d90a', flipped: '#e5484d', shape: '#f76b15' };
 
-/** Clears the canvas and draws the grid, the axes and their labels. */
-export function drawGrid(ctx: CanvasRenderingContext2D, v: View, s: Size, t: Theme, faint = false): void {
+/** Clears the canvas and draws the grid, the axes and their labels (`xLabels` false: none
+ *  along x, where the data plot writes its categories instead; 'whole': whole numbers only,
+ *  for bars over whole-number X such as dice faces). */
+export function drawGrid(ctx: CanvasRenderingContext2D, v: View, s: Size, t: Theme, faint = false, xLabels: boolean | 'whole' = true): void {
+	// a step per axis: the same unless the view has its own y scale (the data plot)
+	const ppy = ppuYOf(v);
 	const step = niceStep(v.ppu);
+	const stepY = niceStep(ppy);
 	const { x0, x1, y0, y1 } = bounds(v, s);
 	ctx.save();
 	const fade = faint ? 0.6 : 1;
 	if (t.grid === 'dots') {
 		// a dot at every grid crossing, as the graph editor's dot grid: the minor step when
 		// its dots are far enough apart, else the major one
-		const k = (step / 5) * v.ppu >= 16 ? step / 5 : step;
+		const minor = (step / 5) * v.ppu >= 16 && (stepY / 5) * ppy >= 16;
+		const k = minor ? step / 5 : step;
+		const ky = minor ? stepY / 5 : stepY;
 		const r = Math.min(1.3, Math.max(0.8, (k * v.ppu) / 30));
 		ctx.fillStyle = t.fg;
 		ctx.globalAlpha = GRID_ALPHA.dot * fade;
 		ctx.beginPath();
 		for (let x = Math.ceil(x0 / k) * k; x <= x1; x += k) {
 			const px = toScreen(v, s, x, 0)[0];
-			for (let y = Math.ceil(y0 / k) * k; y <= y1; y += k) {
+			for (let y = Math.ceil(y0 / ky) * ky; y <= y1; y += ky) {
 				const py = toScreen(v, s, 0, y)[1];
 				ctx.moveTo(px + r, py);
 				ctx.arc(px, py, r, 0, Math.PI * 2);
@@ -65,10 +73,10 @@ export function drawGrid(ctx: CanvasRenderingContext2D, v: View, s: Size, t: The
 		ctx.fill();
 	} else {
 		// faint squares: minor lines (5 per step), then major; the text colour, faded
-		for (const [k, alpha] of [
-			[step / 5, GRID_ALPHA.minor],
-			[step, GRID_ALPHA.major]
-		] as [number, number][]) {
+		for (const [k, ky, alpha] of [
+			[step / 5, stepY / 5, GRID_ALPHA.minor],
+			[step, stepY, GRID_ALPHA.major]
+		] as [number, number, number][]) {
 			ctx.strokeStyle = t.fg;
 			ctx.globalAlpha = alpha * fade;
 			ctx.lineWidth = 1;
@@ -78,7 +86,7 @@ export function drawGrid(ctx: CanvasRenderingContext2D, v: View, s: Size, t: The
 				ctx.moveTo(Math.round(px) + 0.5, 0);
 				ctx.lineTo(Math.round(px) + 0.5, s.h);
 			}
-			for (let y = Math.ceil(y0 / k) * k; y <= y1; y += k) {
+			for (let y = Math.ceil(y0 / ky) * ky; y <= y1; y += ky) {
 				const [, py] = toScreen(v, s, 0, y);
 				ctx.moveTo(0, Math.round(py) + 0.5);
 				ctx.lineTo(s.w, Math.round(py) + 0.5);
@@ -106,18 +114,22 @@ export function drawGrid(ctx: CanvasRenderingContext2D, v: View, s: Size, t: The
 	ctx.fillStyle = t.fg;
 	ctx.font = '11px system-ui, sans-serif';
 	const ly = Math.min(Math.max(oy + 4, 4), s.h - 16);
-	const lx = Math.min(Math.max(ox - 6, 30), s.w - 6);
+	// the y labels right-aligned left of the axis, never cut by the left edge (long data values)
+	let widest = 24;
+	for (let y = Math.ceil(y0 / stepY) * stepY; y <= y1; y += stepY) widest = Math.max(widest, ctx.measureText(label(y, stepY)).width);
+	const lx = Math.min(Math.max(ox - 6, widest + 6), s.w - 6);
 	ctx.textBaseline = 'top';
 	ctx.textAlign = 'center';
-	for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
-		if (Math.abs(x) < step / 2) continue;
-		ctx.fillText(label(x, step), toScreen(v, s, x, 0)[0], ly);
+	const stepX = xLabels === 'whole' ? Math.max(1, step) : step;
+	if (xLabels) for (let x = Math.ceil(x0 / stepX) * stepX; x <= x1; x += stepX) {
+		if (Math.abs(x) < stepX / 2) continue;
+		ctx.fillText(label(x, stepX), toScreen(v, s, x, 0)[0], ly);
 	}
 	ctx.textAlign = 'right';
 	ctx.textBaseline = 'middle';
-	for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) {
-		if (Math.abs(y) < step / 2) continue;
-		ctx.fillText(label(y, step), lx, toScreen(v, s, 0, y)[1]);
+	for (let y = Math.ceil(y0 / stepY) * stepY; y <= y1; y += stepY) {
+		if (Math.abs(y) < stepY / 2) continue;
+		ctx.fillText(label(y, stepY), lx, toScreen(v, s, 0, y)[1]);
 	}
 	ctx.restore();
 }
@@ -443,6 +455,96 @@ export function handle(ctx: CanvasRenderingContext2D, at: [number, number], colo
 	ctx.arc(at[0], at[1], 5.5, 0, Math.PI * 2);
 	ctx.fill();
 	ctx.stroke();
+	ctx.restore();
+}
+
+/** How a data series is drawn: discrete data (separate values: months, items) as bars or
+ *  points, continuous data (a measurement along x) as lines. */
+export type SeriesStyle = 'bars' | 'points' | 'both' | 'lines';
+export const SERIES_STYLES: { id: SeriesStyle; label: string; kind: 'Discrete' | 'Continuous' }[] = [
+	{ id: 'bars', label: 'Bars', kind: 'Discrete' },
+	{ id: 'points', label: 'Points', kind: 'Discrete' },
+	{ id: 'both', label: 'Lines and points', kind: 'Continuous' },
+	{ id: 'lines', label: 'Lines', kind: 'Continuous' }
+];
+
+/**
+ * A data series as bars: one per point, centred on x + `offset`, `width` wide (x units), from
+ * 0 up (or down) to y; filled faintly in the series' colour, its edge in full colour.
+ */
+export function drawBars(ctx: CanvasRenderingContext2D, v: View, s: Size, points: [number, number][], color: string, offset: number, width: number): void {
+	ctx.save();
+	ctx.fillStyle = color;
+	ctx.strokeStyle = color;
+	ctx.lineWidth = 1.5;
+	for (const [x, y] of points) {
+		const [left, top] = toScreen(v, s, x + offset - width / 2, Math.max(y, 0));
+		const [right, bottom] = toScreen(v, s, x + offset + width / 2, Math.min(y, 0));
+		if (right < 0 || left > s.w) continue;
+		const w = Math.max(1, right - left);
+		const h = Math.max(1, bottom - top);
+		ctx.globalAlpha = 0.55;
+		ctx.fillRect(left, top, w, h);
+		ctx.globalAlpha = 1;
+		ctx.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1);
+	}
+	ctx.restore();
+}
+
+/**
+ * The labels of a column of labels used as X (Data mode): category k under x = k + 1, every
+ * n-th one when they would crowd, over the bottom of the plot on the theme background.
+ */
+export function drawCategoryLabels(ctx: CanvasRenderingContext2D, v: View, s: Size, categories: string[], t: Theme): void {
+	ctx.save();
+	ctx.font = '12px system-ui, sans-serif';
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'bottom';
+	const widest = Math.max(...categories.map((c) => ctx.measureText(c).width), 1);
+	const every = Math.max(1, Math.ceil((widest + 10) / v.ppu));
+	const y = s.h - 6;
+	ctx.lineWidth = 4;
+	ctx.strokeStyle = t.bg;
+	ctx.fillStyle = t.fg;
+	ctx.globalAlpha = 0.85;
+	categories.forEach((c, k) => {
+		if (k % every) return;
+		const [px] = toScreen(v, s, k + 1, 0);
+		if (px < -widest || px > s.w + widest) return;
+		ctx.strokeText(c, px, y);
+		ctx.fillText(c, px, y);
+	});
+	ctx.restore();
+}
+
+/**
+ * A data series (Data mode): its points joined in row order and / or as dots; the dots get
+ * smaller when many are on screen, so a dense series stays readable.
+ */
+export function drawSeries(ctx: CanvasRenderingContext2D, v: View, s: Size, points: [number, number][], color: string, style: SeriesStyle): void {
+	if (!points.length) return;
+	const screen = points.map(([x, y]) => toScreen(v, s, x, y));
+	ctx.save();
+	ctx.strokeStyle = color;
+	ctx.fillStyle = color;
+	if (style !== 'points' && screen.length > 1) {
+		ctx.lineWidth = 1.8;
+		ctx.lineJoin = 'round';
+		ctx.beginPath();
+		screen.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+		ctx.stroke();
+	}
+	if (style !== 'lines') {
+		const onScreen = screen.filter(([px, py]) => px >= 0 && px <= s.w && py >= 0 && py <= s.h).length;
+		const r = onScreen > 2000 ? 1.4 : onScreen > 300 ? 2.2 : 3.2;
+		ctx.beginPath();
+		for (const [px, py] of screen) {
+			if (px < -r || px > s.w + r || py < -r || py > s.h + r) continue;
+			ctx.moveTo(px + r, py);
+			ctx.arc(px, py, r, 0, Math.PI * 2);
+		}
+		ctx.fill();
+	}
 	ctx.restore();
 }
 

@@ -1,6 +1,6 @@
 # CSV editor
 
-Page: **csv editor** in the top links (`/csv_editor`). Edit a CSV file as a table and as plain text at the same time, keep tables in the browser, open and download files. State as of 2026-11-29.
+Page: **csv editor** in the top links (`/csv_editor`). Edit a CSV file as a table and as plain text at the same time, keep tables in the browser, open and download files. State as of 2026-12-05.
 
 ## Using it
 
@@ -21,7 +21,7 @@ Page: **csv editor** in the top links (`/csv_editor`). Edit a CSV file as a tabl
     - a **colour** (the `#rrggbb` after the title): the column's mark, and the text colour while editing one of its cells
     - drag `⋮⋮` to move a column; `+` (right of the titles) adds a column; `+ row` (the table's first line, top left) adds a row at the end and puts the cursor in it
 - **Edit marks**: a cell changed since the table was opened shows in autumn yellow with a `!`; hover the `!` to see what it was. The status line counts them.
-- **Toolbar** (bottom left, as the graph editor's and the keyboard page's): menu, view, new, open, save, download. Hovering a button says what it does in the hint line in the middle of the screen; what happened (opened, saved, downloaded) shows there for a moment and stays in the status line.
+- **Toolbar** (bottom left, in the order every page shares, `$lib/toolbar.ts`): view, then new, open, save, download and settings (the gear, always at the bottom). Hovering a button says what it does in the hint line in the middle of the screen; what happened (opened, saved, downloaded) shows there for a moment and stays in the status line.
 - **Esc menu**: **Saved**, **Examples**, **How to use** (the gear button opens it too)
 
 ## Files and this browser
@@ -30,7 +30,12 @@ Page: **csv editor** in the top links (`/csv_editor`). Edit a CSV file as a tabl
 - **Save** (disk button, or the Saved tab): keeps a copy under a name (`imge.csvEditor.saved`), asking before saving over a copy with the same name. Each saved copy keeps its own column titles and colours.
 - **Saved tab**: every saved table with its size, titles and time; open, save over, download (without opening) or delete.
 - **Open a file** (↑ button) or **drop** one on the page: `.csv`, `.tsv` or `.txt`; the delimiter is found from the first line (the one of `,` `;` tab used most, outside quotes); lines with nothing in them are left out; the file name becomes the table's name.
-- **Download** (↓ button): first lists every edited cell (row, column, was, now), then saves `name.csv` with the chosen delimiter and `\r\n` line ends. Options: clear the edit marks after downloading (on by default), and, when there are titles, write them as the first row.
+- **Download** (↓ button): first lists every edited cell (row, column, was, now), then saves the table in the chosen **format**. Option for all: clear the edit marks after downloading (on by default).
+    - **CSV**: `name.csv` with the chosen delimiter and `\r\n` line ends; when there are titles, they can be written as the first row
+    - **JSON Lines**: `name.jsonl`, one object per row, the titles as keys in the shown column order (`{"Place":"Anıtkabir","Latitude":"39.9250"}`). Option **columns of numbers as numbers** (on): a column whose every value is a plain number (`36`, `-3.5`, `1.50`, `1e3`) is written as numbers, its empty cells as `null`; a column with anything else (a word, `007`, `+1`, `1,5`) stays text, so a column never mixes the two
+    - **XML**: `name.xml`, `<table name="…">` with a `<row>` per row; the values in elements named after the titles (`<Place>Anıtkabir</Place>`) when every title is a valid XML name, otherwise `<field name="first name">…</field>` for every value; `& < > "` escaped, control characters XML forbids left out
+    - the format can also be chosen in the top bar (**as** .csv / .jsonl / .xml); with .jsonl or .xml the text side shows that format as a **read-only preview** of the download (dashed border, a label above it), following every change in the table; editing as text is in CSV (switch back to .csv); while JSON Lines and XML aren't possible, a guide line under the top bar says why and how to get them
+    - JSON Lines and XML need a name for every value, so they are offered only when **every column has a title and no two titles are the same**; otherwise they are greyed out and the dialog says which column has no title or which title is used twice (type the titles in the column headers, or use `row 1 → titles`)
 - **Replacing the open table** (new, open, example, saved copy) asks first when it changed since it was opened, saved or downloaded.
 - Everything kept in the browser stays in this browser only; clearing the site's data removes it. Download a table to keep it elsewhere.
 
@@ -56,11 +61,16 @@ In the Esc menu's Examples tab; files in `static/data/csv/`, listed in `static/d
 |---|---|
 | [src/routes/csv_editor/+page.svelte](../src/routes/csv_editor/+page.svelte) | The page: top bar, table, text, download list, toolbar, drop |
 | [src/lib/csv/csv.ts](../src/lib/csv/csv.ts) | The data, pure: reading and writing CSV, the table, text to table, edit marks, titles, reading what the browser kept |
+| [src/lib/csv/formats.ts](../src/lib/csv/formats.ts) | The other download formats, pure: JSON Lines and XML, and when they are possible (`keysProblem`) |
 | [src/lib/csv/store.ts](../src/lib/csv/store.ts) | The state in the browser: the open table, saved copies, the view, files, examples, messages |
 | [src/lib/csv/CsvSavedMenu.svelte](../src/lib/csv/CsvSavedMenu.svelte), [CsvExamplesMenu.svelte](../src/lib/csv/CsvExamplesMenu.svelte), [CsvHelpMenu.svelte](../src/lib/csv/CsvHelpMenu.svelte) | The Esc menu tabs |
-| [src/lib/csv/csv.spec.ts](../src/lib/csv/csv.spec.ts) | Tests for csv.ts |
+| [src/lib/csv/csv.spec.ts](../src/lib/csv/csv.spec.ts), [formats.spec.ts](../src/lib/csv/formats.spec.ts) | Tests for csv.ts and formats.ts |
+
+The function plotting page's Data mode can plot the table open here (**From the CSV editor**), see [function-plotting.md](function-plotting.md#data).
 
 ## Changes
+
+- 2026-12-05 — download as JSON Lines or XML too, when every column has a unique title (formats.ts); JSON Lines can write columns of numbers as numbers
 
 - 2026-11-29 — table and plain text side by side (Split / Table / Text), both editing the same data; kept in this browser after every change, saved copies under a name (each with its own titles), upload / drop / download; optional column titles (row 1 → titles, titles as the first row when downloading); the graph editor's toolbar and hint line; Esc menu with Saved, Examples (Ankara places with coordinates, route points) and How to use; drop hint
 - 2026-08-08 — first version: table with column titles and colours, drag to reorder, edit marks, import / export with the list of edited cells

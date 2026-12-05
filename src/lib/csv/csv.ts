@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-29
+//   last update     : 2026-12-05
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -241,8 +241,10 @@ export const isBlankDoc = (doc: CsvDoc): boolean => !hasTitles(doc) && cellsOf(d
 /** The document with its present values as the new original (no edit marks). */
 export const acceptChanges = (doc: CsvDoc): CsvDoc => ({ ...doc, original: Object.fromEntries(doc.rows.map((r) => [r.id, { ...r.values }])) });
 
-/** A file name for downloading: the document's name made safe, with .csv. */
-export const fileNameOf = (doc: Pick<CsvDoc, 'name'>): string => `${(doc.name.trim() || 'table').replace(/[\\/:*?"<>|]+/g, '-').replace(/\.csv$/i, '')}.csv`;
+/** A file name for downloading: the document's name made safe, with .csv (or the ending given:
+ *  jsonl, xml); an ending the name already has is replaced. */
+export const fileNameOf = (doc: Pick<CsvDoc, 'name'>, ext = 'csv'): string =>
+	`${(doc.name.trim() || 'table').replace(/[\\/:*?"<>|]+/g, '-').replace(/\.(csv|jsonl|xml)$/i, '')}.${ext}`;
 
 /** A file's name without its .csv / .tsv / .txt ending (the document's name). */
 export const nameFromFile = (fileName: string): string => fileName.replace(/\.(csv|tsv|txt)$/i, '') || 'table';
