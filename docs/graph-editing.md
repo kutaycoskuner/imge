@@ -39,9 +39,11 @@ State as of 2026-10-23.
 | **Ctrl**+drag node (Cmd) | Take it out of its group: on release it leaves its group, or joins the group it was dropped in. |
 | Drag a group's corner mark | Resize the group (bottom right); never smaller than its children plus a 64-unit margin. |
 | Drag a text or image node's corner handle | Scale it (bottom right; steps of 0.25, **Alt** = free); see [graph-text-and-images.md](graph-text-and-images.md#scale). |
+| Toolbar gear (at the bottom) | Settings: opens the Esc menu on its **Config** tab (folder, saving, graph direction, links and ports), so the options are a click away without knowing Esc. |
 | Toolbar "Add Node" | New node at the screen center. |
 | **Shift+A** | New node centered on the mouse; made inside a group's frame, it joins that group. |
 | Double-click the name, or **F2** | Edit the node's name. Enter or clicking away saves; Esc cancels (without opening the menu); an empty name keeps the old one. On a text node: edit its text in a field over several lines (Enter = new line, **Ctrl+Enter** or clicking away saves). |
+| **Tab** with a graph node selected | Open it: its embedded graph to edit, or the graph it links to (as double-clicking its preview). **Shift+Tab** goes back out (as the Back button at the top). Without a graph node selected, Tab moves the focus as usual. See [graph-table-and-graph-nodes.md](graph-table-and-graph-nodes.md). |
 | **Delete** / **Backspace** | Remove the selected link, or the selected nodes together with all their links. |
 | **Ctrl+C** (Cmd+C) | Copy the selected nodes and the links between them (links to nodes that aren't selected are left out). Kept in memory for this tab, so it can be pasted into another graph opened in the same tab; a reload forgets it. With no node selected, the browser's own copy runs. |
 | **Ctrl+Z** (Cmd+Z) | Undo the last change; see [Undo and redo](#undo-and-redo). |
@@ -119,6 +121,21 @@ Every link stores its own `arrow`, relative to its direction (output → input):
     - **Direction chevrons**: a display option (`imge.graphEditor.showChevrons`) that adds small chevrons in the middle of every link that has an arrow, pointing the same way. Useful where the ends are hidden behind other lines.
 - Arrowheads end just outside the port square, so the port never covers them. Lines, arrowheads and chevrons share one solid colour (`--col-link` in `imge.css`: the text colour mixed into the background), so a line never shows through its arrowhead.
 - **Names:** a link's `name` is drawn in the middle of the link, with an outline in the background colour so it stays readable over other lines. Double-click a link (or select it and press <kbd>F2</kbd>) to edit it.
+
+### Avoid overlaps
+
+A display mode for busy graphs: every link is **routed around the nodes and around the other links**, drawn with right angles and softly rounded corners. Toolbar button (a line going around a box) or Esc menu → Config → Links → **Avoid overlaps**; remembered in this browser (`imge.graphEditor.avoidOverlaps`), off at first. Display only: the links keep their own shape, arrow and bend in the file, and come back when the mode is turned off.
+
+- **How** (`src/lib/graph/routing.ts`; step by step in [graph-layout-algorithms.md](graph-layout-algorithms.md#avoid-overlaps-link-routing)): a grid is laid over the graph from every node's edges (12 units of clearance around each node) and every link's port line, plus the lines halfway between them, so links run in the middle of the gaps. Each link is searched for with A\* on that grid: its cost is the length, plus a penalty per bend (the biggest), plus smaller ones for running on a stretch another link already uses and for crossing one. Links are routed shortest first, so the later ones go around the earlier ones where they reasonably can.
+- **Spread apart:** links that still share a corridor are pushed a few units apart (within the clearance), so every line stays traceable. The pieces at the ports stay put: each end keeps a straight piece long enough for its mark and its end label; a piece is not moved where that would turn a short piece next to it around (no little hooks).
+- **Calm, no curls:** a turn costs more than sharing a corridor or crossing another link, the search never doubles back, and links leaving the same port (or entering the same one) share their stretch for free and fan out from there. After the search, every route is **straightened**: from each corner straight across to a later piece on the same line when no node stands between and the way is shorter, so a link never steps out and back over other links or hooks around next to its port.
+- **Never through a node:** no route crosses a node or its clearance; group frames are background, links go through them. Links into the same input still meet at that input.
+- **Speed:** routing takes some tens of milliseconds for a big graph (about 60 ms for 40 nodes and 60 links), so it runs between frames and is kept: while a node is dragged its links are drawn plain right-angled, and they get their route again a moment after it stops moving.
+- In the exports (PNG, JPG, SVG) as on the canvas; the text view keeps its own routing.
+
+### Highlight what a node is linked to
+
+Select a node and its **links and the nodes they lead to stand out** (in the selection colour), everything else fades back; with several nodes selected, all of theirs. Group frames don't fade. Toolbar button (a node linked to two others) or Esc menu → Config → Links → **Highlight what a selected node is linked to**; on at first, remembered in this browser when turned off (`imge.graphEditor.noHighlightLinked`). Display only; the exports leave it out (they clear the selection while they draw).
 
 ### Line styles and end marks
 
@@ -229,6 +246,8 @@ Types: `Graph`, `GraphNode`, `Link` come from `src/lib/graph/types.ts`; `Point` 
 | `linkShapeOverride` / `linkArrowOverride` | Display-only shape / arrow for all links, or `null` for each link's own; never written into the graph. |
 | `portLook` | Display-only port look (`PORT_LOOKS`: filled, hollow, hidden), the class `ports-<look>` on the world layer; never written into the graph. |
 | `showChevrons` | Display-only: direction chevrons in the middle of links. |
+| `avoidOverlaps` | Display-only: links routed around the nodes and each other ([Avoid overlaps](#avoid-overlaps)). |
+| `highlightLinked` / `linkHighlight` | Whether a selected node's links and linked nodes stand out; `linkHighlight` (derived): the node and link ids that do, or `null`. |
 | `showDotGrid` / `snapToGrid` / `showPropertiesPanel` | Display settings: dot grid, snapping, and the Properties panel shown or hidden. |
 
 `persistViewSettings()` (called by the page on mount) restores the three display settings from this browser and saves every change there.
@@ -326,6 +345,11 @@ Types: `Graph`, `GraphNode`, `Link` come from `src/lib/graph/types.ts`; `Point` 
 - The old "add input/output" hover indicators were removed from the node markup because they were never wired up and sat on top of the ports; their CSS is still in `static/styles/imge.css` for when adding ports gets built.
 
 ## Changes
+
+- 2026-12-05 — settings button (a simple outlined gear) at the bottom of the toolbar: opens the Esc menu on its Config tab, as the CSV editor's and keyboard layout's toolbars do
+- 2026-12-04 — Avoid overlaps: calmer routes (turns cost more than sharing or crossing, never doubling back, links of one port share freely, routes straightened afterwards, nudging never makes a hook); for a clear arrangement of the nodes themselves: Augment → Tidy layout ([graph-augmentations.md](graph-augmentations.md#tidy-layout))
+- 2026-12-04 — two display modes: Avoid overlaps (links routed around nodes and each other: A\* on a grid with bend, overlap and crossing costs, then spread apart; routing.ts) and Highlight what a selected node is linked to (on at first); toolbar buttons and Esc menu → Config → Links
+- 2026-11-26 — Tab opens the selected graph node, Shift+Tab goes back out
 
 - 2026-11-02 — touch screens: gestures for every mouse action ($lib/touch.ts, [graph-touch.md](graph-touch.md)); Undo / Redo also in the toolbar
 - 2026-11-02 — scale handle on text and image nodes (`setNodeScale`); F2 / double-click on a text node edits its text over several lines

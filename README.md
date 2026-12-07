@@ -15,7 +15,7 @@
 <p align="center">
     <img alt="SvelteKit 2" src="https://img.shields.io/badge/SvelteKit-2-orange?logo=svelte&logoColor=white" />
     <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-orange?logo=svelte&logoColor=white" />
-    <img alt="Version" src="https://img.shields.io/badge/Version-0.38.0-blue" />
+    <img alt="Version" src="https://img.shields.io/badge/Version-0.48.0-blue" />
     <img alt="Project Start" src="https://img.shields.io/badge/project_start-21_Aug_2024-green" />
     <img alt="Last Update" src="https://img.shields.io/github/last-commit/kutaycoskuner/imge" />
 </p>
@@ -60,19 +60,25 @@ npm run test:unit -- --run
 # Docs
 
 - [Matrix calculator](docs/matrix-calculator.md): addition and multiplication with the size rule, each entry of the result written out, description boxes beside the calculation
+- [CSV editor](docs/csv-editor.md): a table and its plain CSV text side by side, kept in the browser, saved copies, upload / drop / download (CSV, or JSON Lines / XML when every column has a unique title), example tables
+- [Function plotting](docs/function-plotting.md): functions with animated parameters, continuity and slope, linear maps, projection, and data from a dropped CSV / JSON file as points and lines
 - [Keyboard layout](docs/keyboard-layout.md): the keyboard layout page, layers, the keyboards, the keymap file format
-- [Keyboard site](docs/keyboard-site.md): the keyboard page alone on a self-hosted server, without personal links (`SITE=keyboard` build, Docker image, homelab deploy)
+- [Keyboard site](docs/keyboard-site.md): the keyboard page alone on a self-hosted server, without personal links (`SITE=keyboard` build, Docker image, homelab deploy; the page is the site's root `/`)
 - [Graph editor canvas](docs/graph-editor-canvas.md): current feature set, camera, coordinate system, zoom, dot grid
 - [Node and link editing](docs/graph-editing.md): mouse and keys, selection, copy / paste, undo / redo, link rules, link shapes, function reference for the graph store
 - [Graph file format](docs/graph-format.md): JSON structure, format versions, adapters that upgrade older files
-- [Saving graphs and the Esc menu](docs/graph-saving.md): folder access, what is stored where, autosave, adding a menu to a page
+- [Saving graphs and the Esc menu](docs/graph-saving.md): folder access, graphs saved in the browser, save all as a folder, what is stored where, autosave, adding a menu to a page
 - [Properties panel](docs/graph-properties-panel.md): the docked panel for the selection, what it shows, how to add a section (e.g. for a node type)
 - [Text view (experimental)](docs/graph-text-view.md): the graph drawn with box-drawing characters, copy or download as plain text
 - [Touch screens](docs/graph-touch.md): gestures on phones and tablets, the panel drawer, what needs the panel instead of a key
+- [Augmentations](docs/graph-augmentations.md): logic that makes a graph do something, tested against checks first; Gravity: round dots sized by their links, a live layout that settles without overlaps; Tidy layout: nodes in columns along the links, few crossings, groups included
+- [Layout algorithms](docs/graph-layout-algorithms.md): how Tidy layout (layered layout) and Avoid overlaps (link routing around nodes, without curls) work, step by step
+- [Table and graph nodes](docs/graph-table-and-graph-nodes.md): tables with row and column styles; graphs inside graphs, embedded or linked (this browser, the folder), opened with a way back
 - [Text and image nodes](docs/graph-text-and-images.md): text without a box, pictures (parts library, upload), scale, circuit parts next
 - [UML class nodes](docs/graph-uml.md): the three-compartment class node, member notation, static / abstract members, property strings ({readOnly}), highlighting and format check, relations (inheritance, realization, aggregation ...)
 - [Simulation layer (planned)](docs/graph-simulation.md): how graphs could later run: math nodes, textures, digital and analog circuits
 - [Graph types](docs/graph-types.md): kinds of graphs imge could draw, which are possible today and what each still needs
+- [Next steps](docs/next-steps.md): ideas for what to build next, with why, size and what each touches
 
 The live site counts visits with a self-hosted analytics script (archrium); local runs (`npm run dev`, preview) are not counted.
 
@@ -119,10 +125,16 @@ The live site counts visits with a self-hosted analytics script (archrium); loca
 - [x] export data as json (default name imgegraph-<date>-<NN>.json)
 - [x] export the graph as an image from the toolbar's picture button: PNG (2x, transparent), JPG (2x, theme background) or SVG (full vector, transparent); the whole graph, as drawn, without selection or editing aids
 - [x] point the editor at a folder on your computer: its imge graphs (also in subfolders) are listed by name and open with a click, or drop a graph file on the page; Chrome / Edge save into the folder (optional remember folder, autosave), Firefox / Safari read it and save by download
+- [x] save graphs in the browser itself (any browser, no folder needed): the Esc menu's Saved tab lists them to open, save over, rename, download or delete; Save / Ctrl+S / autosave write back there; save them all as a folder on the computer (or as a .zip in Firefox / Safari)
+- [x] table node: rows and columns of text, typed in place (double-click, Tab to the next cell); each row and column with its own look (size, opacity, bold, italic, underline, alignment, colour), rows over columns
+- [x] graph node: another graph shown small inside this one, embedded in it or linked to a graph in the browser or the folder; double-click opens it, Back returns (an embedded one with the changes); embed a copy / save as separate graph
+- [x] augmentations (Augment, top right): logic that runs on a graph after it passes its checks, one at a time; Gravity makes nodes round dots sized by their links that pull together, push apart and settle without overlapping (drag a dot to stir; stop with Revert, every node back where it was, or Keep layout, one undo step; not for graphs with groups yet); Arithmetic reads basic nodes named as numbers, + − × ÷ and = as a calculation and shows each result live (inputs left to right); Gravity test and Arithmetic test examples
 - [x] Esc menu per page; the graph editor's has tabs Config / Examples / Keybindings (switch at the top right)
 - [x] versioned graph format (now v7: nodes are id, type, typeVersion, position, ports with a kind, and content defined by their type; links have shape, arrow, line and mark), older files upgraded on load; a sample per version in static/data/samples, a sample node per node type version in static/data/node-types
-- [x] example graphs in the Esc menu, grouped by category (mind mapping, math, circuits, software architecture, other) (mind map, flowchart, search tree, lattice, architecture map, release process, UML class diagram), one per kind of graph in [docs/graph-types.md](docs/graph-types.md)
-- [x] keyboard layout page: what each key does with and without modifiers (Shift, Ctrl, Alt and their combinations), on an ANSI or ISO keyboard coloured by category, and in a list with search; click or press a key to bind it, hold modifiers to see their layer; labels from your own keyboard layout (Chrome, Edge); JSON open / drop / download, examples (FPS game, the graph editor's shortcuts); profiles: several layouts saved in the browser under names, switched in the Esc menu, the active one saving every change (save over, rename, download, delete); toolbar at the bottom left (menu, open, save, download) and the Esc menu in tabs: Config, Saved, Examples, How to use
+- [x] example graphs in the Esc menu, grouped by category (mind mapping, math, circuits, software architecture, UI layout, other) (mind map, flowchart, search tree, lattice, architecture map, release process, UML class diagram, UI wireframes and a screen flow), one per kind of graph in [docs/graph-types.md](docs/graph-types.md)
+- [x] keyboard layout page: what each key does with and without modifiers (Shift, Ctrl, Alt and their combinations), on an ANSI or ISO keyboard and a mouse (8 buttons, the wheel up / down) coloured by category, and in a list with search; click or press a key or mouse button to bind it, hold modifiers to see their layer; labels from your own keyboard layout (Chrome, Edge); JSON open / drop / download, examples (the graph editor's shortcuts, opened on a first visit; FPS game); profiles: several layouts saved in the browser under names, switched in the Esc menu, the active one saving every change, one name for a profile and its layout (save over, rename, download, delete); toolbar at the bottom left (menu, open, save, download) and the Esc menu in tabs: Config, Saved, Examples, How to use
+- [x] csv editor: a table and its plain CSV text side by side (or one of them), both editing the same data; optional column titles and colours, edit marks; kept in the browser after every change, saved copies under a name (Esc menu); upload, drop or download (comma, semicolon or tab; JSON Lines or XML when every column has a unique title); example tables (Ankara places, world capitals, unit circle, route points); the graph editor's toolbar and hint line
+- [x] function plotting: y = f(x) with parameters on sliders that animate, continuity / differentiability marks, f′ and the slope as a line; linear maps of the plane animated from the identity; the projection of u onto v; Data mode: drop a .csv / .tsv / .txt / .json / .jsonl file (or take the CSV editor's table) and plot its columns of numbers as lines and points, a scale per axis
 - [ ] vertical / horizontal frameworks
 - [ ] node content editing
 - [ ] add / remove ports

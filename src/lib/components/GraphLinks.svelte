@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-10-27
+	//   last update     : 2026-12-04
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -25,6 +25,15 @@
 	// (backward), both or none; link.line draws the line solid, dashed or dotted (CSS classes
 	// line-*); showChevrons adds direction chevrons in the middle.
 	// A link's name is drawn in its middle; editingLinkId shows a text field there instead.
+	// Avoid overlaps (avoidOverlaps, display only): every link is routed around the nodes and the
+	// other links by $lib/graph/routing.ts, drawn orthogonal with rounded corners. Routing takes
+	// tens of ms for a big graph, so it runs between frames and its result is cached: a link whose
+	// ends haven't moved keeps its route, one being dragged is drawn plain right-angled until
+	// the next route is ready.
+	// Highlight (linkHighlight): with nodes selected, their links stand out (class linked, the
+	// selected colour) and the others fade (dimmed).
+	// End labels (sourceLabel / targetLabel: UML multiplicities, roles) are drawn at their ends,
+	// just past the end's mark (MARKS: how far each mark reaches back), placed by link-labels.ts.
 	// Top-to-bottom graphs use the same geometry with x and y swapped (see `flow`).
 	// A selected link with an adjustable corner or lane gets a `.link-bend` grab area; the
 	// page drags it and reads the bend's range from its data-* attributes.
@@ -45,9 +54,13 @@
 		findBackLinks,
 		renameLink,
 		isGroup,
-		nodeSizes as measuredSizes
+		nodeSizes as measuredSizes,
+		avoidOverlaps,
+		linkHighlight
 	} from '$lib/graph/store';
+	import { routeLinks, roundedPath, type RouteRequest, type Box as RouteBox } from '$lib/graph/routing';
 	import type { Point } from '$lib/graph/store';
+	import { endLabelPlace, endLabelText, type EndLabelPlace } from '$lib/graph/link-labels';
 	import { LINK_MARKS, type GraphNode, type Link, type LinkArrow, type LinkMark, type LinkShape, type PortKind } from '$lib/graph/types';
 
 	export let drag: {
@@ -86,6 +99,9 @@
 	};
 	// the straight spline end piece for the link being drawn (set per link, like `swap`)
 	let room = ARROW_ROOM;
+	// how far a mark reaches back from the port along the line (px): its box from its left edge
+	// to the reference point, scaled; an end label starts past it
+	const markReach = (mark: LinkMark) => (MARK_REF - MARKS[mark].x) * MARK_SCALE;
 
 	interface Size {
 		w: number;
@@ -280,11 +296,32 @@
 		mark: LinkMark;
 		selected: boolean;
 		bend?: Bend;
+		ends: { key: string; text: string; place: EndLabelPlace }[]; // end labels
 	}
 
 	// a bend's axis and orientation in layer space (it was computed in flow space)
 	const toLayer = (bend: Bend | undefined): Bend | undefined =>
 		bend && swap ? { ...bend, axis: bend.axis === 'x' ? 'y' : 'x', vertical: !bend.vertical } : bend;
+
+	// avoid overlaps: the last routes (flow space), what they were computed for, the pending run
+	let routed = new Map<string, { pts: Point[]; from: Point; to: Point }>();
+	let routeKey = '';
+	let routeFrame = 0;
+	function scheduleRouting(boxes: RouteBox[], requests: RouteRequest[], key: string): void {
+		if (key === routeKey || !browser) return;
+		routeKey = key;
+		cancelAnimationFrame(routeFrame);
+		routeFrame = requestAnimationFrame(() => {
+			const found = routeLinks(boxes, requests);
+			const next = new Map<string, { pts: Point[]; from: Point; to: Point }>();
+			for (const r of requests) {
+				const pts = found.get(r.id);
+				if (pts) next.set(r.id, { pts, from: r.from, to: r.to });
+			}
+			routed = next; // redraws (placed reads it)
+		});
+	}
+	const same = (a: Point, b: Point) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
 
 	$: placed = (() => {
 		swap = $graph.metadata.direction === 'top-to-bottom';
@@ -301,6 +338,10 @@
 		};
 		const lanes: { route: string; x0: number; x1: number }[] = [];
 		const result: Placed[] = [];
+		// avoid overlaps: what to route (flow space); the routes come from the cache
+		const routing = $avoidOverlaps;
+		const cache = routed;
+		const requests: RouteRequest[] = [];
 
 		for (const link of $graph.data.links) {
 			const fromLayer = portPosition(nodes, portOffsets, link.source.node, link.source.port);
@@ -315,7 +356,15 @@
 			room = arrow === 'none' ? ARROW_ROOM : MARKS[mark].room;
 
 			let drawn: Drawn;
-			if (goesAround) {
+			if (routing) {
+				// the straight end pieces carry the marks and end labels: long enough for both
+				const stub = Math.max(24, room + 10);
+				requests.push({ id: link.id, from, to, stub });
+				const r = cache.get(link.id);
+				if (r && same(r.from, from) && same(r.to, to)) {
+					drawn = { d: roundedPath(r.pts, flow), pts: r.pts };
+				} else drawn = direct('manhattan', from, to, 0.5); // until its route is ready
+			} else if (goesAround) {
 				const x0 = Math.min(from.x, to.x) - STUB;
 				const x1 = Math.max(from.x, to.x) + STUB;
 				// group frames are background: a lane goes around the nodes, not around frames
@@ -348,6 +397,16 @@
 			}
 
 			const selected = link.id === $selection.link;
+			// end labels: past the mark at their end (the arrow decides which ends have one)
+			const layerPts = drawn.pts.map(flow);
+			const ends = (
+				[
+					['source', link.sourceLabel, arrow === 'backward' || arrow === 'both'],
+					['target', link.targetLabel, arrow === 'forward' || arrow === 'both']
+				] as const
+			)
+				.map(([end, label, marked]) => ({ key: end, text: endLabelText(label), place: endLabelPlace(layerPts, end, marked ? markReach(mark) : 0) }))
+				.filter((e) => e.text);
 			result.push({
 				link,
 				d: drawn.d,
@@ -356,9 +415,15 @@
 				mark,
 				selected,
 				// the grab area only where the bend does something: manhattan corners, lanes
-				bend: selected && (goesAround || shape === 'manhattan') ? toLayer(drawn.bend) : undefined
+				bend: selected && !routing && (goesAround || shape === 'manhattan') ? toLayer(drawn.bend) : undefined,
+				ends
 			});
 		}
+		if (routing) {
+			// group frames are background: links go around the nodes, not around frames
+			const boxes = nodes.filter((n) => !isGroup(n) && nodeSizes[n.id]).map(box);
+			scheduleRouting(boxes, requests, JSON.stringify([swap, boxes, requests]));
+		} else routeKey = '';
 		return result;
 	})();
 
@@ -433,16 +498,20 @@
 		{/each}
 	</defs>
 
-	{#each placed as { link, d, mid, arrow, mark, selected, bend } (link.id)}
+	{#each placed as { link, d, mid, arrow, mark, selected, bend, ends } (link.id)}
+		{@const lit = !!$linkHighlight?.links.has(link.id)}
+		{@const faded = !!$linkHighlight && !lit && !selected}
 		<path
 			class="link line-{link.line ?? 'solid'}"
 			class:selected
+			class:linked={lit}
+			class:dimmed={faded}
 			{d}
 			data-link-id={link.id}
 			data-arrow={arrow}
 			data-mark={mark}
-			marker-end={markerEnd(arrow, mark, selected)}
-			marker-start={markerStart(arrow, mark, selected)}
+			marker-end={markerEnd(arrow, mark, selected || lit)}
+			marker-start={markerStart(arrow, mark, selected || lit)}
 		/>
 		<path class="link-hit" {d} data-link-id={link.id} />
 
@@ -453,8 +522,21 @@
 			</g>
 		{/if}
 
+		{#each ends as e (e.key)}
+			<text
+				class="link-label link-end-label"
+				class:selected
+				class:dimmed={faded}
+				x={e.place.x}
+				y={e.place.y}
+				style="text-anchor: {e.place.anchor}; dominant-baseline: {e.place.baseline};"
+				data-link-id={link.id}
+				data-end={e.key}>{e.text}</text
+			>
+		{/each}
+
 		{#if link.name && link.id !== $editingLinkId}
-			<text class="link-label" class:selected x={mid.p.x} y={mid.p.y - 8} data-link-id={link.id}>{link.name}</text>
+			<text class="link-label" class:selected class:dimmed={faded} x={mid.p.x} y={mid.p.y - 8} data-link-id={link.id}>{link.name}</text>
 		{/if}
 
 		{#if bend}

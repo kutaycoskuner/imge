@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-23
+//   last update     : 2026-12-07
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -71,18 +71,26 @@ describe('changing entries', () => {
 		const a = list[1].id;
 		list = overwriteSaved(list, a, emptyKeymap('A2'), t2);
 		expect(list[1]).toMatchObject({ name: 'A', savedAt: t2.toISOString() });
-		expect(list[1].keymap.metadata.name).toBe('A2');
+		expect(list[1].keymap.metadata.name).toBe('A'); // one name: the layout takes the profile's
 
 		expect(renameSaved(list, a, 'B')[1].name).toBe('B (2)'); // taken by the other entry
+		expect(renameSaved(list, a, 'B')[1].keymap.metadata.name).toBe('B (2)');
 		expect(renameSaved(list, a, '')[1].name).toBe('A'); // empty keeps the old name
 		expect(renameSaved(list, a, 'a')[1].name).toBe('a'); // its own name in other case is free
 
 		expect(removeSaved(list, a).map((s) => s.name)).toEqual(['B']);
 	});
-	it('shows the last saved first', () => {
+	it('names the layout as the profile when adding', () => {
+		const list = addSaved(addSaved([], 'Game', map, t1), 'Game', map, t1);
+		expect(list.map((s) => [s.name, s.keymap.metadata.name])).toEqual([
+			['Game (2)', 'Game (2)'],
+			['Game', 'Game']
+		]);
+	});
+	it('keeps the order made, the newest first: saving doesn’t move an entry', () => {
 		let list = addSaved([], 'old', map, t1);
 		list = addSaved(list, 'new', map, t2);
 		list = overwriteSaved(list, list.find((s) => s.name === 'old')!.id, map, new Date('2026-11-24T00:00:00Z'));
-		expect(sortedSaved(list).map((s) => s.name)).toEqual(['old', 'new']);
+		expect(sortedSaved(list).map((s) => s.name)).toEqual(['new', 'old']);
 	});
 });

@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-23
+	//   last update     : 2026-12-07
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -22,6 +22,7 @@
 			rows: [
 				{ input: 'Click a key', text: 'Select it; the editor under the keyboard shows it in every layer' },
 				{ input: 'Press a key', text: 'Select it too, on your own keyboard; its field takes your typing' },
+				{ input: 'The mouse', text: 'Right of the keyboard: click a button on the picture, or press it / turn the wheel over the mouse (with Shift, Ctrl, Alt for those layers)' },
 				{ input: 'Type, then Enter', text: 'What the key does in that layer; an empty field or × removes it' },
 				{ keys: ['Shift+W'], text: 'A key pressed with modifiers selects it in that layer (here: Shift)' }
 			]
@@ -39,7 +40,7 @@
 			rows: [
 				{ input: 'Categories', text: 'Name and colour per category (+ adds one); keys take their category’s colour' },
 				{ input: 'All bindings', text: 'Every binding, grouped by category; search by action, key or modifier ("shift w")' },
-				{ input: 'Click the title', text: 'Rename the layout' }
+				{ input: 'Click the title', text: 'Rename the layout (and its profile, when it is in one: one name)' }
 			]
 		},
 		{

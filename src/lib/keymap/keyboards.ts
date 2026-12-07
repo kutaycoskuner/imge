@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-06
+//   last update     : 2026-12-07
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -16,6 +16,9 @@
 //
 // Labels: the page shows the user's own layout's characters where the browser tells them
 // (navigator.keyboard.getLayoutMap, Chrome / Edge); these labels are the fallback.
+//
+// The mouse (shown or not, right of the keyboard in one block, one picture): 8 buttons and the wheel up / down, with
+// codes of the page's own (Mouse1 ... Mouse8, WheelUp, WheelDown), bound like keys.
 //
 // Used by: $lib/keymap/KeyboardView.svelte, the page (key names in lists).
 // -----------------------------------------------------------------------------------------
@@ -89,9 +92,56 @@ const NUMPAD: KeyCap[] = [
 	...row(5.5, PAD_X, ['Numpad0|0|2', 'NumpadDecimal|.'])
 ];
 
+// the mouse, right of the keyboard in one block with it: one picture of a mouse from above
+// (MousePicture.svelte), each button showing its number and what it does, as tall as the
+// keyboard. 8 buttons and the wheel turned up / down, bound like keys (in every modifier
+// layer). Codes are the page's own ("Mouse1" ... "Mouse8", "WheelUp", "WheelDown"; browsers
+// number the buttons from 0: event.button 0 = Mouse1); `label` is the name in lists.
+export const MOUSE_AREA = { gap: 0.5, aspect: 60 / 100 }; // the picture's width / height (MousePicture's viewBox)
+const MOUSE: { code: string; label: string }[] = [
+	{ code: 'Mouse1', label: 'Mouse left' },
+	{ code: 'Mouse2', label: 'Mouse right' },
+	{ code: 'Mouse3', label: 'Mouse middle' },
+	{ code: 'Mouse4', label: 'Mouse 4 (back)' },
+	{ code: 'Mouse5', label: 'Mouse 5 (forward)' },
+	{ code: 'Mouse6', label: 'Mouse 6' },
+	{ code: 'Mouse7', label: 'Mouse 7' },
+	{ code: 'Mouse8', label: 'Mouse 8' },
+	{ code: 'WheelUp', label: 'Wheel up' },
+	{ code: 'WheelDown', label: 'Wheel down' }
+];
+
+/** The mouse's codes, in the order lists show them. */
+export const MOUSE_CODES = ['Mouse1', 'Mouse2', 'Mouse3', 'Mouse4', 'Mouse5', 'Mouse6', 'Mouse7', 'Mouse8', 'WheelUp', 'WheelDown'];
+
+/** Whether a code is the mouse's (a button or the wheel). */
+export const isMouseCode = (code: string): boolean => MOUSE_CODES.includes(code);
+
+/** The mouse code of a pressed button (event.button: 0 left, 1 middle, 2 right, 3 back, 4
+ *  forward; browsers don't report buttons 6 to 8, those are clicked on the drawing). */
+export const mouseButtonCode = (button: number): string | null => ['Mouse1', 'Mouse3', 'Mouse2', 'Mouse4', 'Mouse5'][button] ?? null;
+
+/** The code of a wheel turn: up (away from the user) or down. */
+export const wheelCode = (deltaY: number): string => (deltaY < 0 ? 'WheelUp' : 'WheelDown');
+
+const BASE = (physical: Physical, numpad: boolean): KeyCap[] => [
+	...FUNCTION_ROW,
+	...(physical === 'iso' ? ISO : ANSI),
+	...BOTTOM_ROW,
+	...NAVIGATION,
+	...(numpad ? NUMPAD : [])
+];
+
+/** Where the mouse picture sits (key units): right of a keyboard of the given shape, as tall
+ *  as it. */
+export function mouseArea(physical: Physical, numpad: boolean): { x: number; y: number; w: number; h: number } {
+	const { w, h } = keyboardSize(BASE(physical, numpad));
+	return { x: w + MOUSE_AREA.gap, y: 0, w: h * MOUSE_AREA.aspect, h };
+}
+
 /** The keys of a keyboard of the given shape, with or without the numpad. */
 export function keyboardKeys(physical: Physical, numpad: boolean): KeyCap[] {
-	return [...FUNCTION_ROW, ...(physical === 'iso' ? ISO : ANSI), ...BOTTOM_ROW, ...NAVIGATION, ...(numpad ? NUMPAD : [])];
+	return BASE(physical, numpad);
 }
 
 /** The keyboard's size in key units. */
@@ -102,16 +152,17 @@ export function keyboardSize(keys: KeyCap[]): { w: number; h: number } {
 // every key code any shape has, with its default label (ISO's "#" for Backslash loses to ANSI's "\")
 const DEFAULT_LABELS = new Map<string, string>();
 for (const k of [...keyboardKeys('iso', true), ...keyboardKeys('ansi', true)]) DEFAULT_LABELS.set(k.code, k.label);
+for (const m of MOUSE) DEFAULT_LABELS.set(m.code, m.label);
 
 /**
  * A key's label: the user's own layout's character when known (upper case in the user's
  * language, so Turkish i / ı become İ / I), else the default (US).
  */
 export function keyLabel(code: string, layout?: Map<string, string> | null, locale?: string): string {
-	const own = layout?.get(code);
+	const own = isMouseCode(code) ? undefined : layout?.get(code);
 	if (own && own.trim()) return own.length === 1 ? own.toLocaleUpperCase(locale) : own;
 	return DEFAULT_LABELS.get(code) ?? code.replace(/^(Key|Digit)/, '');
 }
 
-/** Whether a key code is one of the drawn keys. */
-export const isKnownKey = (code: string): boolean => DEFAULT_LABELS.has(code);
+/** Whether a key code is one of the keyboard's keys (a key press to select; not the mouse's). */
+export const isKnownKey = (code: string): boolean => DEFAULT_LABELS.has(code) && !isMouseCode(code);

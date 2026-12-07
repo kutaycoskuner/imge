@@ -1,0 +1,9 @@
+{
+  "description": "Example tables for the CSV editor, listed in its Esc menu (Examples). titles: the file's first row is a header row and becomes the column titles.",
+  "examples": [
+    { "name": "Ankara places (coordinates)", "file": "csv/ankara-places.csv", "titles": true, "description": "Twelve places in and around Ankara with their district, latitude and longitude (WGS 84, approximate, 4 decimals) and kind; comma separated, with a header row." },
+    { "name": "World capitals (database)", "file": "csv/world-capitals.csv", "titles": true, "description": "22 capitals as a small database table: id, capital, country, latitude, longitude (approximate, 2 decimals), continent and hemisphere; one quoted name (\"Washington, D.C.\")." },
+    { "name": "Unit circle points (x, y)", "file": "csv/unit-circle.csv", "titles": true, "description": "A coordinate system sample: every 30° on the unit circle with the angle in degrees and radians, x = cos, y = sin (6 decimals) and the quadrant." },
+    { "name": "Route points (x, y, z)", "file": "csv/route-points.csv", "titles": true, "description": "A closed route as numbered x, y, z points with notes; semicolon separated, one note quoted because it holds a semicolon." }
+  ]
+}

@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-23
+//   last update     : 2026-12-07
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -22,7 +22,7 @@
 // -----------------------------------------------------------------------------------------
 
 import { writable, get } from 'svelte/store';
-import { emptyKeymap, readKeymap, keymapJson, type Keymap } from './keymap';
+import { emptyKeymap, readKeymap, keymapJson, setMetadata, type Keymap } from './keymap';
 import {
 	MAX_SAVED,
 	readSavedList,
@@ -36,7 +36,9 @@ import {
 } from './saved';
 
 const KEYMAP_KEY = 'imge.keyboardLayout.keymap';
-const VIEW_KEY = 'imge.keyboardLayout.view';
+// ".2" since the mouse came (2026-12-07): views stored before start again with the numpad
+// and the mouse shown, as a numpad turned off in an earlier layout stayed hidden
+const VIEW_KEY = 'imge.keyboardLayout.view.2';
 const SAVED_KEY = 'imge.keyboardLayout.saved';
 const ACTIVE_KEY = 'imge.keyboardLayout.activeProfile';
 
@@ -48,8 +50,8 @@ export const chosenLayer = writable<string>('');
 export const heldLayer = writable<string | null>(null);
 /** The key being edited (KeyboardEvent.code), or null. */
 export const selectedKey = writable<string | null>(null);
-/** View settings, kept in this browser: numpad shown, labels from the user's own layout. */
-export const view = writable<{ numpad: boolean; ownLabels: boolean }>({ numpad: true, ownLabels: true });
+/** View settings, kept in this browser: numpad and mouse shown, labels from the user's own layout. */
+export const view = writable<{ numpad: boolean; mouse: boolean; ownLabels: boolean }>({ numpad: true, mouse: true, ownLabels: true });
 /** The user's keyboard layout (code -> character), when the browser tells it (Chrome, Edge). */
 export const layoutMap = writable<Map<string, string> | null>(null);
 /** The last result or problem (opened, saved, not a layout file ...), shown on the page. */
@@ -83,7 +85,7 @@ export async function startKeymapPage(): Promise<() => void> {
 			if (first) await openExample(first, false);
 		}
 		const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null');
-		if (v) view.set({ numpad: v.numpad !== false, ownLabels: v.ownLabels !== false });
+		if (v) view.set({ numpad: v.numpad !== false, mouse: v.mouse !== false, ownLabels: v.ownLabels !== false });
 		savedLayouts.set(readSavedList(localStorage.getItem(SAVED_KEY)));
 		const active = localStorage.getItem(ACTIVE_KEY);
 		if (active && get(savedLayouts).some((s) => s.id === active)) activeProfile.set(active);
@@ -122,14 +124,31 @@ export async function startKeymapPage(): Promise<() => void> {
 }
 
 /** Writes the open layout into the active profile when it changed (quietly: no status, no
- *  question; that is what makes switching profiles safe). */
+ *  question; that is what makes switching profiles safe). A new layout name renames the
+ *  profile too (one name); when another profile has it, both get the numbered name. */
 function saveIntoActiveProfile(map: Keymap): void {
 	const id = get(activeProfile);
-	const entry = id ? get(savedLayouts).find((s) => s.id === id) : undefined;
+	const list = get(savedLayouts);
+	const entry = id ? list.find((s) => s.id === id) : undefined;
 	if (!entry) return;
-	if (keymapJson(entry.keymap) === keymapJson(map)) return;
-	commitSaved(overwriteSaved(get(savedLayouts), entry.id, map), null);
+	let next = list;
+	if (map.metadata.name !== entry.name) {
+		next = renameSaved(list, entry.id, map.metadata.name);
+		const name = next.find((s) => s.id === entry.id)!.name;
+		// a taken name became "Name (2)": the open layout takes it, and that change saves
+		if (name !== map.metadata.name) return keymap.set(setMetadata(map, { name }));
+	} else if (keymapJson(entry.keymap) === keymapJson(map)) return;
+	commitSaved(overwriteSaved(next, entry.id, map), null);
 }
+
+/** Opens a profile's layout (named as the profile) as the active one. */
+function openProfile(entry: SavedLayout): void {
+	activeProfile.set(entry.id); // first, so the quiet save writes into this profile, not the old one
+	keymap.set(entry.keymap.metadata.name === entry.name ? entry.keymap : setMetadata(entry.keymap, { name: entry.name }));
+}
+
+/** The entry with this id in the list shown now. */
+const entryOf = (id: string): SavedLayout => get(savedLayouts).find((s) => s.id === id)!;
 
 /** Whether the open layout may be replaced: yes when it is saved in a profile (nothing is
  *  lost) or empty; otherwise the user is asked `question`. */
@@ -278,7 +297,7 @@ export function saveOpenLayout(name: string): boolean {
 	if (same) {
 		if (same.id !== get(activeProfile) && !confirm(`"${same.name}" is already saved. Save the open layout over it?`)) return false;
 		if (!commitSaved(overwriteSaved(list, same.id, get(keymap)), `Saved as the profile "${same.name}"`)) return false;
-		activeProfile.set(same.id);
+		openProfile(entryOf(same.id));
 		return true;
 	}
 	if (list.length >= MAX_SAVED) {
@@ -287,7 +306,7 @@ export function saveOpenLayout(name: string): boolean {
 	}
 	const next = addSaved(list, wanted, get(keymap));
 	if (!commitSaved(next, `Saved as the profile "${next[0].name}"; changes now go into it`)) return false;
-	activeProfile.set(next[0].id);
+	openProfile(next[0]);
 	return true;
 }
 
@@ -299,8 +318,7 @@ export function openSavedLayout(id: string): boolean {
 	if (get(activeProfile) === id) return true;
 	const differs = keymapJson(get(keymap)) !== keymapJson(entry.keymap);
 	if (differs && !mayReplaceOpen(`Switch to "${entry.name}"? The open layout isn't saved as a profile and is replaced (save or download it first to keep it).`)) return false;
-	activeProfile.set(id); // first, so the quiet save doesn't write the old layout into it
-	keymap.set(entry.keymap);
+	openProfile(entry);
 	selectedKey.set(null);
 	status.set(`Switched to the profile "${entry.name}"`);
 	return true;
@@ -311,17 +329,21 @@ export function saveOverSavedLayout(id: string): boolean {
 	const entry = savedEntry(id);
 	if (!entry || !confirm(`Save the open layout over "${entry.name}"? What it holds now is replaced.`)) return false;
 	if (!commitSaved(overwriteSaved(get(savedLayouts), id, get(keymap)), `Saved over "${entry.name}"; changes now go into it`)) return false;
-	activeProfile.set(id);
+	openProfile(entryOf(id));
 	return true;
 }
 
-/** Renames a saved entry (asks for the new name). */
+/** Renames a profile and its layout (asks for the new name); the open layout too when it is
+ *  the active profile. */
 export function renameSavedLayout(id: string): boolean {
 	const entry = savedEntry(id);
-	const name = entry ? prompt('New name for the saved layout:', entry.name) : null;
+	const name = entry ? prompt('New name for the profile (and its layout):', entry.name) : null;
 	if (!entry || name === null || !name.trim() || name.trim() === entry.name) return false;
-	const list = renameSaved(get(savedLayouts), id, name);
-	return commitSaved(list, `Renamed to "${list.find((s) => s.id === id)?.name}"`);
+	const list = renameSaved(get(savedLayouts), id, name.trim());
+	const renamed = list.find((s) => s.id === id)!;
+	if (!commitSaved(list, `Renamed to "${renamed.name}"`)) return false;
+	if (get(activeProfile) === id) keymap.update((m) => setMetadata(m, { name: renamed.name }));
+	return true;
 }
 
 /** Deletes a profile (asks first); the open layout stays as it is (no longer saved anywhere

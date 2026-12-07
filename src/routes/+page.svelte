@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : unknown (before 2026-10-14), Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-05
+	//   last update     : 2026-11-26
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -31,7 +31,7 @@
 	//          link, F2 or double-click renames a link (drag a selected
 	//          manhattan link's middle segment to move its corner), +/- zoom, Home fit graph, Ctrl+S save,
 	//          Ctrl+Shift+S download, Esc cancel a link drag or box selection (otherwise it opens
-	//          the menu)
+	//          the menu), Tab open the selected graph node, Shift+Tab back out of it
 	// It also shows the Properties panel (GraphPropertiesPanel, the selection's details) and
 	// puts GraphEditorMenu into the Esc menu (open/save on the computer) and tracks
 	// unsaved changes for it. Graph operations and link rules live in $lib/graph/store.ts,
@@ -47,6 +47,8 @@
 	import GraphEditorMenu from '$lib/components/GraphEditorMenu.svelte';
 	import GraphExamplesMenu from '$lib/components/GraphExamplesMenu.svelte';
 	import GraphKeysMenu from '$lib/components/GraphKeysMenu.svelte';
+	import GraphSavedMenu from '$lib/components/GraphSavedMenu.svelte';
+	import AugmentMenu from '$lib/components/AugmentMenu.svelte';
 	import GraphPropertiesPanel from '$lib/components/properties/GraphPropertiesPanel.svelte';
 	import { nodeScale } from '$lib/graph/node-types';
 	import GraphTextView from '$lib/components/GraphTextView.svelte';
@@ -75,7 +77,10 @@
 		downloadGraph,
 		save,
 		newGraph,
-		openLocalFile
+		openLocalFile,
+		graphTrail,
+		backFromGraph,
+		enterGraphNode
 	} from '$lib/graph/file-access';
 	import {
 		graph,
@@ -116,7 +121,7 @@
 		setNodeScale
 	} from '$lib/graph/store';
 	import type { Link, LinkEnd, PortKind } from '$lib/graph/types';
-	import { trackHistory, holdHistory, releaseHistory, undo, redo } from '$lib/graph/history';
+	import { trackHistory, holdHistory, releaseHistory, undo, redo, inSession } from '$lib/graph/history';
 	import { withDescendants, parentOf, groupAt, setGroupMembership, resizeGroup, UNMEASURED } from '$lib/graph/groups';
 	import { assistanceMsg, menuOpen, menuTab, pageMenu } from '../stores/imge_main';
 
@@ -178,7 +183,7 @@
 	};
 
 	function connect(
-		link: Pick<Link, 'source' | 'target'> & Partial<Pick<Link, 'id' | 'type' | 'name' | 'shape' | 'bend' | 'arrow' | 'route' | 'line' | 'mark'>>
+		link: Pick<Link, 'source' | 'target'> & Partial<Pick<Link, 'id' | 'type' | 'name' | 'shape' | 'bend' | 'arrow' | 'route' | 'line' | 'mark' | 'sourceLabel' | 'targetLabel'>>
 	): void {
 		let outcome: LinkOutcome = 'exists';
 		graph.update((g) => {
@@ -480,7 +485,9 @@
 						arrow: drag.carried.arrow,
 						route: drag.carried.route,
 						line: drag.carried.line,
-						mark: drag.carried.mark
+						mark: drag.carried.mark,
+						sourceLabel: drag.carried.sourceLabel,
+						targetLabel: drag.carried.targetLabel
 					}
 				: {}),
 			source: { node: drag.nodeId, port: drag.portId },
@@ -518,7 +525,8 @@
 			} else if (key === 'z' || key === 'y') {
 				event.preventDefault();
 				const redoing = key === 'y' || event.shiftKey;
-				if (!(redoing ? redo() : undo())) notify(redoing ? 'Nothing to redo' : 'Nothing to undo');
+				if (inSession()) notify('Gravity is running: stop it first (Augment, top right); the whole run is then one undo step');
+				else if (!(redoing ? redo() : undo())) notify(redoing ? 'Nothing to redo' : 'Nothing to undo');
 			} else if (event.shiftKey) {
 				// Ctrl+Shift+other: not ours
 			} else if (key === 'c' && $selection.nodes.length) {
@@ -575,6 +583,16 @@
 		} else if (key === 'f' && !event.shiftKey) {
 			event.preventDefault();
 			linkSelectedNodes();
+		} else if (key === 'tab' && !event.shiftKey && selectedGraphNode()) {
+			// Tab: open the selected graph node (like double-clicking its preview); without one
+			// selected Tab keeps moving the focus as usual
+			event.preventDefault();
+			const id = selectedGraphNode()!;
+			enterGraphNode(id).then(() => notify($workspace.status));
+		} else if (key === 'tab' && event.shiftKey && $graphTrail.length) {
+			// Shift+Tab: back out of the graph node, as the Back button does
+			event.preventDefault();
+			if (backFromGraph()) notify($workspace.status);
 		} else if (key === 'escape' && linkDrag) {
 			event.preventDefault(); // cancel the drag only; without a drag Esc opens the menu
 			linkDrag = null;
@@ -612,15 +630,29 @@
 		else if ($workspace.status) notify($workspace.status);
 	}
 
-	// Ctrl+S: save to the graph's file (written into the folder, or downloaded in a read-only
-	// folder); a graph without a file yet opens the menu, where Save as names it
+	// the one selected node's id when it is a graph node (Tab opens it), else null
+	function selectedGraphNode(): string | null {
+		if ($selection.nodes.length !== 1) return null;
+		const node = $graph.data.nodes.find((n) => n.id === $selection.nodes[0]);
+		return node?.type === 'graph' ? node.id : null;
+	}
+
+	// Ctrl+S: save where the graph belongs (its file in the folder, downloaded in a read-only
+	// folder, or its place in this browser); a graph without either opens the menu, where
+	// Save as (Config) or Save in browser (Saved) names it
 	function saveShortcut(): void {
-		if ($workspace.fileName) {
+		const inside = $graphTrail[$graphTrail.length - 1];
+		if (inside?.mode === 'internal') {
+			// an embedded graph has no place of its own: it is saved with the graph around it
+			notify(`"${inside.innerName}" is embedded: Back puts the changes into "${inside.outerName}", then save that`);
+			return;
+		}
+		if ($workspace.fileName || $workspace.browserId) {
 			save();
 		} else {
 			menuTab.set('config'); // where Save as and the folder are
 			menuOpen.set(true);
-			notify('Not saved yet: choose a folder or use Save as');
+			notify('Not saved yet: choose a folder or use Save as, or the Saved tab to save it in this browser');
 		}
 	}
 
@@ -721,6 +753,7 @@
 			title: 'Graph editor',
 			tabs: [
 				{ id: 'config', label: 'Config', component: GraphEditorMenu },
+				{ id: 'saved', label: 'Saved', component: GraphSavedMenu },
 				{ id: 'examples', label: 'Examples', component: GraphExamplesMenu },
 				{ id: 'keys', label: 'Keybindings', component: GraphKeysMenu }
 			]
@@ -856,7 +889,19 @@
 {#if $viewMode === 'text'}
 	<GraphTextView />
 {/if}
+<!-- inside a graph node (opened by double-clicking its preview): the way back, and where we are -->
+{#if $graphTrail.length}
+	{@const step = $graphTrail[$graphTrail.length - 1]}
+	<div class="graph-trail" role="navigation" aria-label="Graph node">
+		<button type="button" class="graph-back" on:click={() => backFromGraph() && notify($workspace.status)}>← Back to {step.outerName}</button>
+		<span class="graph-where">
+			{$graphTrail.map((s) => s.outerName).join(' › ')} › <strong>{step.innerName}</strong>
+			{step.mode === 'internal' ? '(embedded: Back writes the changes into it)' : '(linked: saved where it is)'}
+		</span>
+	</div>
+{/if}
 <GraphPropertiesPanel />
+<AugmentMenu />
 <UI_GraphEditor on:requestExport={downloadGraph} on:requestFit={fitGraphInView} />
 <CoordTracker />
 <AssistanceMsg />
@@ -889,6 +934,42 @@
 	}
 
 	/* box selection (Shift+drag on empty space), drawn in screen px above the graph */
+	/* inside a graph node: the way back, at the top in the middle */
+	.graph-trail {
+		position: fixed;
+		top: 2.2em;
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 40;
+		display: flex;
+		align-items: center;
+		gap: 0.8em;
+		max-width: calc(100vw - 2em);
+		padding: 0.3em 0.6em;
+		background: var(--bg);
+		border: 1px solid var(--col-border);
+		border-radius: 4px;
+		box-shadow: var(--box-shadow-small);
+		font-size: 0.85em;
+	}
+	/* buttons are reset globally (settings_overlay.css), so this one gets its look here */
+	.graph-back {
+		cursor: pointer;
+		padding: 0.2em 0.7em;
+		border: 1px solid var(--col-border);
+		border-radius: 4px;
+		white-space: nowrap;
+	}
+	.graph-back:hover {
+		border-color: var(--col-selected);
+		color: var(--col-selected);
+	}
+	.graph-where {
+		opacity: 0.75;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 	.select-box {
 		position: fixed;
 		z-index: 20;

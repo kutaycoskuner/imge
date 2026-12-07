@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-02
+	//   last update     : 2026-12-04
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -28,14 +28,28 @@
 	// (type "image") is only its picture at its stored size times its scale, with its ports on
 	// the edges, and its caption under it (beside it in top-to-bottom graphs; outside the node's
 	// box, so the ports stay at the picture's middle) when shown (imageCaption, captionOverride). Both show a scale handle in the bottom-right corner that the page drags.
+	// While gravity runs (Augment menu, $lib/graph/gravity-run.ts), every node but groups and
+	// text nodes is a round dot sized by its number of links, its name inside it, its ports
+	// unseen at the dot's centre (links meet there). While arithmetic runs, an operator's or
+	// "="'s result is shown beside it ("= 28", or "⚠ no result" with the reason on hover).
+	// A table node (type "table") is a box with its table (NodeTable.svelte: name, cells with
+	// their row and column styles, cells edited by double-click); a graph node (type "graph")
+	// a box with its name, its mode and a preview of the graph it embeds or links to
+	// (NodeGraph.svelte; double-click the preview opens it). Both have ports and a scale handle.
 	// Mouse down for select/drag/link is handled by the page through the data-* attributes;
 	// ports carry `data-port-key` ("<node id>:<port id>") so GraphLinks can find and measure them,
 	// and `data-port-kind` (in / out / any) for the link rules.
-	import { graph, editingNodeId, renameNode, setNodeContent, isGroup, frames, captionOverride } from '$lib/graph/store';
+	import { graph, editingNodeId, renameNode, setNodeContent, isGroup, frames, captionOverride, linkHighlight } from '$lib/graph/store';
 	import type { GraphNode } from '$lib/graph/types';
-	import { nodeName, nodeColor, portSide, umlMembers, umlAbstract, nodeShape, nodeScale, nodeText, imageOf, imageCaption } from '$lib/graph/node-types';
+	import { nodeLabel, nodeName, nodeColor, portSide, umlMembers, umlAbstract, umlStereotype, nodeShape, nodeScale, nodeText, imageOf, imageCaption } from '$lib/graph/node-types';
 	import { parseAttribute, parseMethod, drawnTokens } from '$lib/graph/uml';
 	import { parseHexColor, dimColor } from '$lib/graph/color';
+	import NodeTable from './NodeTable.svelte';
+	import NodeGraph from './NodeGraph.svelte';
+	import { gravityOn, nodeDegrees } from '$lib/graph/gravity-run';
+	import { dotRadius, takesPart } from '$lib/graph/gravity';
+	import { arithmeticResults } from '$lib/graph/arithmetic-run';
+	import { formatValue } from '$lib/graph/arithmetic';
 
 	export let node: GraphNode;
 	export let selected = false;
@@ -52,6 +66,7 @@
 	$: at = frame ? { x: frame.x, y: frame.y } : node.position;
 	$: uml = node.type === 'uml-class';
 	$: abstract = uml && umlAbstract(node);
+	$: stereotype = uml ? umlStereotype(node) : '';
 	// content shape (basic, group): a circle is drawn round (styles .shape-circle in imge.css)
 	$: circle = nodeShape(node) === 'circle';
 	// the two member compartments, as data for one template: parsed lines (tokens + error)
@@ -68,6 +83,17 @@
 	$: scale = nodeScale(node);
 	$: image = imageNode ? imageOf(node) : null;
 	$: caption = imageNode ? imageCaption(node, $captionOverride) : '';
+	// table and graph nodes: a box with their own inside (NodeTable, NodeGraph), at their scale
+	$: tableNode = node.type === 'table';
+	$: graphNode = node.type === 'graph';
+	// gravity running (Augment menu): a dot sized by the node's links, its name beside it
+	$: dot = $gravityOn && takesPart(node);
+	$: radius = dot ? dotRadius($nodeDegrees[node.id] ?? 0) : 0;
+	// its name's size inside the dot: as large as fits the dot's width (a bold character is
+	// about 0.6 of the size wide), between 7 and 16 px; a name that still doesn't fit is cut with …
+	$: dotFont = dot ? Math.max(7, Math.min(16, radius * 0.5, (1.76 * radius) / (0.6 * Math.max(1, nodeLabel(node).length)))) : 0;
+	// arithmetic running (Augment menu): an operator's or "="'s result beside the node
+	$: calc = $arithmeticResults[node.id];
 
 	let draft = '';
 	$: editing = $editingNodeId === node.id;
@@ -119,19 +145,28 @@
 <div
 	class="node"
 	class:selected
+	class:linked={!!$linkHighlight && $linkHighlight.nodes.has(node.id) && !selected && !group}
+	class:dimmed={!!$linkHighlight && !$linkHighlight.nodes.has(node.id) && !group}
 	class:colored={!!color}
 	class:group
-	class:uml
-	class:abstract
+	class:uml={uml && !dot}
+	class:abstract={abstract && !dot}
 	class:text-node={textNode}
-	class:image-node={imageNode}
-	class:shape-circle={circle}
+	class:image-node={imageNode && !dot}
+	class:table-node={tableNode && !dot}
+	class:graph-node={graphNode && !dot}
+	class:shape-circle={circle && !dot}
+	class:dot
 	data-id={node.id}
 	style="transform: translate({at.x}px, {-at.y}px);{color
 		? ` --node-col: ${color}; --node-fill: ${dimColor(color)};`
-		: ''}{frame ? ` width: ${frame.w}px; height: ${frame.h}px;` : ''}"
+		: ''}{frame ? ` width: ${frame.w}px; height: ${frame.h}px;` : ''}{dot ? ` width: ${2 * radius}px; height: ${2 * radius}px;` : ''}"
 >
-	{#if group}
+	{#if dot}
+		<!-- gravity: the dot is the node's box itself (round, sized by its links); its name inside,
+		     sized with the dot, cut with … when it doesn't fit (the whole name on hover) -->
+		<div class="dot-label" style="font-size: {dotFont}px;" title={nodeLabel(node)}>{nodeLabel(node)}</div>
+	{:else if group}
 		<fieldset class="group-frame">
 			<legend class="group-title">
 				{#if editing}
@@ -175,6 +210,25 @@
 		<img class="image-body" src={image.src} alt={name} width={image.w} height={image.h} draggable="false" />
 		{#if caption}<div class="image-caption">{caption}</div>{/if}
 		<div class="node-scale" data-node-id={node.id} title="Drag to scale"></div>
+	{:else if tableNode}
+		<div class="table-body" style="font-size: {scale}em;">
+			{#if editing}
+				<input class="node-title-input" bind:value={draft} use:focusSelect on:keydown|stopPropagation={handleKey} on:blur={commit} />
+				<NodeTable {node} name="" />
+			{:else}
+				<NodeTable {node} {name} />
+			{/if}
+		</div>
+		<div class="node-scale" data-node-id={node.id} title="Drag to scale"></div>
+	{:else if graphNode}
+		{#if editing}
+			<input class="node-title-input" bind:value={draft} use:focusSelect on:keydown|stopPropagation={handleKey} on:blur={commit} />
+		{:else}
+			<!-- without a name of its own it shows what it links to -->
+			<div class="node-title" role="presentation" on:dblclick={() => editingNodeId.set(node.id)}>{name || nodeLabel(node)}</div>
+		{/if}
+		<NodeGraph {node} />
+		<div class="node-scale" data-node-id={node.id} title="Drag to scale"></div>
 	{:else}
 	{#if editing}
 		<input
@@ -186,6 +240,8 @@
 		/>
 	{:else}
 		<div class="node-title" role="presentation" on:dblclick={() => editingNodeId.set(node.id)}>
+			<!-- a UML class's stereotype, on its own line above the name (the name compartment grows) -->
+			{#if stereotype}<span class="uml-stereotype">«{stereotype}»</span>{/if}
 			{name}
 		</div>
 	{/if}
@@ -229,5 +285,12 @@
 	<div class="content">
 		<div class="add-content hover-visible"></div>
 	</div>
+	{/if}
+
+	{#if calc}
+		<!-- arithmetic: the result (or why there is none, the reason on hover) -->
+		<div class="calc-result" class:error={!calc.ok} title={calc.ok ? undefined : calc.error}>
+			{calc.ok ? `= ${formatValue(calc.value)}` : '⚠ no result'}
+		</div>
 	{/if}
 </div>

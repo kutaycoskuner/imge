@@ -28,9 +28,9 @@ State as of 2026-10-27 (graph format v7, node type `uml-class` version 2).
 | Property strings: `{readOnly}` (Java `final`), `{ordered}`, `{unique}`, `{id}`, `{redefines …}`; methods `{query}` | yes, checked, drawn as text |
 | Relations: association, inheritance, realization, dependency, aggregation, composition | yes, with their line and mark |
 | Different marks at the two ends of one link (diamond at the whole and arrow at the part) | no: one mark shape per link |
-| Multiplicities and roles at the link ends (`1`, `0..*`, `owner`) | no: a link has one name, in its middle |
+| Multiplicities and roles at the link ends (`1`, `0..*`, `owner`) | yes: a label at each end (`sourceLabel` / `targetLabel`), past the end's mark; see [Multiplicities and roles](#multiplicities-and-roles) |
 | Relations attaching anywhere on a class box | no: one input and one output in fixed places |
-| Stereotypes (`«interface»`, `«enum»`) | partly: written into the name; no own field, no enum compartment |
+| Stereotypes (`«interface»`, `«enum»`) | yes: its own field, drawn «…» above the name; no enum compartment yet; see [Stereotypes](#stereotypes) |
 | Packages | partly: groups hold and wrap classes; no package tab |
 | Notes attached to classes | no |
 
@@ -152,6 +152,23 @@ A line that doesn't follow the notation is **kept** (nothing typed is ever refus
 | `- x: int {readOnly` | the property string isn't closed: '}' is missing |
 | `- x: int {final}` | unknown property "{final}": e.g. {readOnly}, {ordered}, {unique} |
 
+## Multiplicities and roles
+
+Each end of a link can carry a short text: a **multiplicity** (`1`, `0..1`, `0..*`, `1..*`) or a **role** name (`objekte`), next to the class it belongs to. Typical for aggregation and association: `0..1` at the whole (the diamond end) and `0..*` at the parts.
+
+- **Where:** select the link; the Link section has **Source end** and **Target end** (the source is the From node, the target the To node). Empty: nothing is drawn.
+- **How it is drawn** (`src/lib/graph/link-labels.ts`): just past the mark at that end, so it never covers a diamond, triangle or arrowhead (at an end without a mark, just past the port); it follows the line at that point, whatever the shape (line, spline, manhattan): above a horizontal-ish end, reading away from the class; to the right of a vertical-ish one. Same font and colours as the link's name; in the PNG, JPG and SVG exports and in the text view.
+- **Kept** when the link is re-routed or copied; when a link drawn from an input is stored the other way round, its end labels swap with its ends.
+- **The middle `name`** stays the association's name.
+
+## Stereotypes
+
+A class can carry a **stereotype**, drawn as `«interface»` on its own line above the name (normal weight, a little smaller; the name below stays bold, and italic when abstract).
+
+- **Where:** select the class; the Attributes and methods section starts with **Stereotype**, with suggestions (`interface`, `enumeration`, `abstract`, `utility`); any word can be typed. The word is stored without the guillemets: typed «…» or <<…>> are dropped.
+- **Older diagrams** wrote it into the name (`«interface» Drawable`). Such a name is shown as it is; the section offers **Move it into Stereotype**, which splits it in one undo step. Nothing is changed without that click.
+- The class box grows by one line (about 18 units).
+
 ## In the file
 
 A UML class is a node whose `content` has the class name, its colour, whether it is abstract and the member lines as written (markers included):
@@ -209,9 +226,9 @@ What exists is the **class box** (name, attributes and methods in compartments, 
 | Relation kinds with their UML look | done (2026-10-27): link `line` and `mark`, the Relation dropdown |
 | Static (underlined) and abstract (italic) members, abstract classes | done (2026-10-27): `{static}` / `{abstract}` markers, the Abstract class checkbox |
 | Different marks at the two ends (a diamond at the whole and an arrow at the part) | missing: one `mark` for every marked end |
-| Multiplicities and roles at the link ends (`1`, `0..*`, `owner`) | missing: a link has one name, in its middle |
+| Multiplicities and roles at the link ends (`1`, `0..*`, `owner`) | done (2026-12-02): `sourceLabel` / `targetLabel`, drawn past the mark |
 | Relations attaching anywhere on a class box | missing: a class has one input and one output in fixed places, so relations always leave one side and enter the other |
-| Interfaces and enums (`«interface»` above the name, enum values) | partly: `«interface»` can be written in the name (it wraps onto its own line); no stereotype field, no enum compartment |
+| Interfaces and enums (`«interface»` above the name, enum values) | partly: `stereotype` field, drawn «…» above the name (2026-12-02); no enum values compartment yet |
 | Property strings (`{readOnly}`, `{query}` ...) | done (2026-10-27) |
 | Multiplicity in types (`args: String[*]`, `items: Item[0..5]`) | partly: `String[]` is accepted (fine for Java), `[*]` / `[0..5]` not yet |
 | Stereotypes on members (`+ «create» Kugel(radius: double)`) | missing (constructors without a return type work) |
@@ -222,9 +239,9 @@ What exists is the **class box** (name, attributes and methods in compartments, 
 **Order of work**
 
 1. ~~**Relation kinds**~~ — done: graph format v7 gives links `line` and `mark`, the relations are named looks ([Relations](#relations)). Chosen over a relation `type` so any diagram can use the looks; see [graph-format.md](graph-format.md#why-links-have-line-and-mark-v7).
-2. **Link ends:** a mark per end (`marks: { source, target }`, a new format version) and multiplicity and role labels at each end of an association.
+2. **Link ends:** ~~multiplicity and role labels at each end~~ (done 2026-12-02: `sourceLabel` / `targetLabel`); a mark per end (`marks: { source, target }`, a new format version) still to do.
 3. **Attach anywhere:** relations connect to the nearest side of a class box instead of fixed input / output ports. To decide then: ports on all four sides (the v6 port `side` exists for this), or borderless anchors just for UML.
-4. **Stereotypes:** ~~member markers and abstract classes~~ (done), ~~property strings~~ (done); `«interface»` / `«enum»` as a field above the name (in `content`) and an enum values compartment; `«create»` on constructors; multiplicities in types (`[*]`, `[0..5]`).
+4. **Stereotypes:** ~~member markers and abstract classes~~ (done), ~~property strings~~ (done), ~~a stereotype field above the name~~ (done 2026-12-02); an enum values compartment; `«create»` on constructors; multiplicities in types (`[*]`, `[0..5]`).
 5. **Packages:** the UML package look (a tab with the name) for groups that hold classes; holding, wrapping, moving and resizing already work.
 6. Notes (the Note node type) and the further checks.
 
@@ -232,6 +249,7 @@ With 1–3 done, class diagrams can be called functional. Other UML diagrams (se
 
 ## Changes
 
+- 2026-12-02 — multiplicities and roles at the link ends (`sourceLabel` / `targetLabel`, past the mark, every shape and direction, in exports and the text view, Source end / Target end in the Link section); class `stereotype` drawn «…» above the name (Stereotype field with suggestions; an old-style «…» name gets an offer to move it); both optional within format 7; example Geometric objects (UML); Shapes uses both
 - 2026-10-27 — property strings at the end of member lines (`{readOnly}`, `{ordered}`, `{unique}`, `{id}`, `{redefines …}`, methods `{query}`), drawn as text, checked; Java to UML notes; the Shapes example and the feature map's UmlClass use `{readOnly}`; roadmap: multiplicity in types and «create» noted
 - 2026-10-27 — section "Is it full UML?" (no: class diagrams partly, table of what works); class corners 2 px; the feature map shows the state
 - 2026-10-27 — relations: links get line styles and end marks (graph format v7), the Relation dropdown with six UML relations; member markers `{static}` (underlined) and `{abstract}` (italic, methods) with checks; Abstract class checkbox (type version 2, content `abstract`); the Shapes example shows all of it; roadmap steps 1 and the member half of 4 done

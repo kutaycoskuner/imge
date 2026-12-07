@@ -18,6 +18,8 @@
 	export let placeholder = '';
 	export let label = ''; // for screen readers when the field has no visible <label>
 	export let onCommit: (value: string) => void;
+	// suggestions: the id of a <datalist> on the page; a picked suggestion applies at once
+	export let list: string | undefined = undefined;
 
 	let draft = String(value);
 	let focused = false;
@@ -58,10 +60,11 @@
 	{min}
 	{max}
 	{placeholder}
+	{list}
 	aria-label={label || undefined}
 	value={draft}
 	on:input={(event) => (draft = event.currentTarget.value)}
-	on:change={() => type === 'number' && commit()}
+	on:change={() => (type === 'number' || list) && commit()}
 	on:focus={() => {
 		focused = true;
 		committed = null;

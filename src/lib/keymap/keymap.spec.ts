@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-06
+//   last update     : 2026-12-07
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -29,7 +29,7 @@ import {
 	keymapJson,
 	KeymapFormatError
 } from './keymap';
-import { keyboardKeys, keyboardSize, keyLabel, isKnownKey } from './keyboards';
+import { keyboardKeys, keyboardSize, keyLabel, isKnownKey, isMouseCode, MOUSE_CODES, mouseArea, mouseButtonCode, wheelCode } from './keyboards';
 
 const EXAMPLES = import.meta.glob('../../../static/data/keymaps/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 
@@ -126,6 +126,29 @@ describe('keyboards', () => {
 		expect(keyboardKeys('iso', false).some((k) => k.code === 'IntlBackslash')).toBe(true);
 		expect(keyboardKeys('ansi', false).some((k) => k.code === 'IntlBackslash')).toBe(false);
 		expect(keyboardSize(keyboardKeys('ansi', false)).w).toBeCloseTo(18.25);
+	});
+
+	it('have a mouse picture right of the keyboard, as tall as it; its buttons are not keys', () => {
+		for (const numpad of [true, false]) {
+			const plain = keyboardSize(keyboardKeys('ansi', numpad));
+			const area = mouseArea('ansi', numpad);
+			expect(area.x).toBeGreaterThan(plain.w);
+			expect(area.y).toBe(0);
+			expect(area.h).toBeCloseTo(plain.h);
+			expect(area.w).toBeCloseTo((plain.h * 60) / 100);
+			expect(keyboardKeys('ansi', numpad).some((k) => isMouseCode(k.code))).toBe(false);
+		}
+		expect(MOUSE_CODES).toHaveLength(10);
+	});
+
+	it('name mouse buttons and the wheel; pressed buttons and wheel turns give their codes', () => {
+		expect(keyLabel('Mouse4')).toBe('Mouse 4 (back)');
+		expect(keyLabel('WheelUp', new Map([['WheelUp', 'x']]))).toBe('Wheel up'); // never from the keyboard layout
+		expect([0, 1, 2, 3, 4, 5].map(mouseButtonCode)).toEqual(['Mouse1', 'Mouse3', 'Mouse2', 'Mouse4', 'Mouse5', null]);
+		expect(wheelCode(-120)).toBe('WheelUp');
+		expect(wheelCode(53)).toBe('WheelDown');
+		expect(isKnownKey('Mouse1')).toBe(false); // not a key press to select
+		expect(isKnownKey('KeyW')).toBe(true);
 	});
 
 	it('label keys by the user’s layout when known', () => {

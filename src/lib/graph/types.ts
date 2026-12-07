@@ -250,6 +250,11 @@ export type NamedContentV7 = NamedContentV6;
 export interface LinkV7 extends LinkV6 {
 	line: LinkLine;
 	mark: LinkMark; // one shape for every marked end; arrow none = no mark at all
+	// optional (added 2026-12-02 without a version bump: a link without them looks as before,
+	// an older editor ignores them): text at each end, e.g. UML multiplicities "0..1" / "0..*"
+	// and role names; drawn just past the end's mark (link-labels.ts)
+	sourceLabel?: string;
+	targetLabel?: string;
 }
 
 export interface GraphV7 {

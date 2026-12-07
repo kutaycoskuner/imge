@@ -1,7 +1,7 @@
 # -------------------------------------------------------------------------------------------
 #   author          : Kutay Coskuner
 #   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-#   last update     : 2026-11-15
+#   last update     : 2026-11-29
 #   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 #                     Check outputs before relying on them.
 # -------------------------------------------------------------------------------------------
@@ -12,7 +12,8 @@
 # container (nginx.conf.template).
 #
 # Stage 1 builds the site with pnpm and SITE=keyboard ($lib/site.ts: only the keyboard page,
-# no navigation, no personal links). It runs on the build machine's own platform
+# no navigation, no personal links, the plain tab icon) and drops static/brand/ (the owner's
+# logo) from the result. It runs on the build machine's own platform
 # ($BUILDPLATFORM): its output is plain HTML/CSS/JS for any CPU, so the GitHub runner never
 # emulates ARM for Node.
 # Stage 2 is nginx with only that build/ folder and nginx.conf.template; no Node in the final image.
@@ -30,7 +31,9 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 ENV SITE=keyboard
-RUN pnpm build
+# static/brand/ holds the Archrium logo (the full imge's tab icon), llms.txt the instructions
+# for AI tools (it names the repository): never in this image
+RUN pnpm build && rm -rf build/brand build/llms.txt
 
 FROM nginx:stable-alpine
 # filled in at container start (ANALYTICS_TAG, SUPPORT_*) into /etc/nginx/conf.d/default.conf

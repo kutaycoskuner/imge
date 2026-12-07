@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------
 //   author          : Kutay Coskuner
 //   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-//   last update     : 2026-11-23
+//   last update     : 2026-12-07
 //   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 //                     Check outputs before relying on them.
 // -----------------------------------------------------------------------------------------
@@ -15,7 +15,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { emptyKeymap, setBinding, keymapJson } from './keymap';
+import { emptyKeymap, setBinding, setMetadata, keymapJson } from './keymap';
 import {
 	keymap,
 	savedLayouts,
@@ -24,7 +24,8 @@ import {
 	saveOpenLayout,
 	openSavedLayout,
 	newKeymap,
-	deleteSavedLayout
+	deleteSavedLayout,
+	renameSavedLayout
 } from './store';
 
 /** A minimal localStorage stand-in. */
@@ -121,6 +122,35 @@ describe('profiles', () => {
 		expect(get(activeProfile)).toBeNull();
 		expect(get(savedLayouts)).toHaveLength(0);
 		expect(get(keymap).data.bindings.some((b) => b.key === 'KeyW')).toBe(true);
+	});
+
+	it('keeps one name: saving, renaming the layout, renaming the profile, switching', () => {
+		saveOpenLayout('Shooter'); // the layout was "Game"
+		expect(get(keymap).metadata.name).toBe('Shooter');
+		keymap.update((m) => setMetadata(m, { name: 'Shooter 2' })); // the page's name field
+		expect(get(savedLayouts).map((s) => s.name)).toEqual(['Shooter 2']);
+		vi.stubGlobal('prompt', () => 'FPS');
+		expect(renameSavedLayout(get(activeProfile)!)).toBe(true);
+		expect(get(keymap).metadata.name).toBe('FPS');
+		expect(profile('FPS').keymap.metadata.name).toBe('FPS');
+
+		newKeymap();
+		saveOpenLayout('Editor');
+		keymap.update((m) => setMetadata(m, { name: 'fps' })); // taken (any case): numbered
+		expect(get(keymap).metadata.name).toBe('fps (2)');
+		expect(get(savedLayouts).map((s) => s.name)).toEqual(['fps (2)', 'FPS']);
+		openSavedLayout(profile('FPS').id);
+		expect(get(keymap).metadata.name).toBe('FPS');
+	});
+
+	it('switching to a profile saved before names were kept in step shows the profile’s name', () => {
+		saveOpenLayout('Game');
+		const id = get(activeProfile)!;
+		newKeymap();
+		savedLayouts.update((l) => l.map((s) => ({ ...s, keymap: setMetadata(s.keymap, { name: 'old layout name' }) })));
+		openSavedLayout(id);
+		expect(get(keymap).metadata.name).toBe('Game');
+		expect(profile('Game').keymap.metadata.name).toBe('Game');
 	});
 
 	it('remembers the active profile for the next visit', async () => {
