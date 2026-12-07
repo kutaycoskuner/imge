@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-23
+	//   last update     : 2026-12-07
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -11,7 +11,7 @@
 	// profile switch (the saved layouts; picking one opens it, and the open layout's changes
 	// go into the active profile; save the open layout as a new profile), the layout file (new,
 	// open a file, download) and the keyboard: its shape (ANSI / ISO, stored in the layout),
-	// numpad shown, labels from the user's own layout (view settings, kept in this browser).
+	// numpad and mouse shown, labels from the user's own layout (view settings, kept in this browser).
 	// The menu closes when a layout opens from a file or as new; it stays open on a switch.
 	import { menuOpen } from '../../stores/imge_main';
 	import { keymap, view, layoutMap, status, savedLayouts, activeProfile, openSavedLayout, saveOpenLayout, newKeymap, pickKeymapFile, downloadKeymap } from './store';
@@ -44,9 +44,9 @@
 		<h3>Profile</h3>
 		<div class="row">
 			<select class="choice profile" aria-label="Profile" value={$activeProfile ?? ''} on:change={switchProfile}>
-				{#if !$activeProfile}<option value="">{$keymap.metadata.name} (not saved as a profile)</option>{/if}
+				{#if !$activeProfile}<option value="" selected>{$keymap.metadata.name} (not saved as a profile)</option>{/if}
 				{#each profiles as profile (profile.id)}
-					<option value={profile.id}>{profile.name} · {profile.keymap.data.bindings.length} bindings</option>
+					<option value={profile.id} selected={profile.id === $activeProfile}>{profile.name} · {profile.keymap.data.bindings.length} bindings</option>
 				{/each}
 			</select>
 			<button class="action" on:click={saveAsProfile}>Save as new profile…</button>
@@ -88,6 +88,7 @@
 			</select>
 		</div>
 		<label class="row toggle"><input type="checkbox" bind:checked={$view.numpad} /> Numpad</label>
+		<label class="row toggle"><input type="checkbox" bind:checked={$view.mouse} /> Mouse (8 buttons, wheel up / down)</label>
 		<label class="row toggle">
 			<input type="checkbox" bind:checked={$view.ownLabels} disabled={!$layoutMap} />
 			Key labels from my keyboard layout

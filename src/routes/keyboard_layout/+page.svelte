@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-23
+	//   last update     : 2026-12-07
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -11,7 +11,8 @@
 	// chips: no modifier, Shift, Ctrl, Alt, Ctrl+Shift ...; holding the real modifier keys shows
 	// theirs), each key coloured by its category with what it does. Clicking a key, or pressing
 	// it (with modifiers), selects it: the editor lists it in every layer, and the pressed
-	// layer's field takes the typing. Categories have a name and a colour; the list below shows
+	// layer's field takes the typing. The mouse right of the keyboard (8 buttons, the wheel up /
+	// down) is bound the same way: click a button, or press it / turn the wheel over it. Categories have a name and a colour; the list below shows
 	// every binding by category, with a search.
 	// Layout files: the Esc menu, in tabs (Config: new, open, download, keyboard shape; Saved:
 	// layouts saved in this browser to switch between; Examples; How to use), the toolbar at
@@ -105,6 +106,14 @@
 		document.querySelector<HTMLInputElement>('.key-editor tr.shown input')?.focus();
 	}
 
+	// a mouse button pressed or the wheel turned over the drawn mouse: selected in the layer
+	// of the modifiers held, as a key press is
+	function press(code: string, event: MouseEvent): void {
+		chosenLayer.set(eventLayer(event));
+		heldLayer.set(null);
+		select(code);
+	}
+
 	function handleKeydown(event: KeyboardEvent): void {
 		if ($menuOpen) return;
 		const target = event.target as HTMLElement;
@@ -164,7 +173,7 @@
 			on:change={(e) => keymap.update((m) => setMetadata(m, { name: e.currentTarget.value.trim() || m.metadata.name }))}
 			on:keydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
 		/>
-		<span class="hint">Click or press a key to bind it · hold Shift / Ctrl / Alt to see their layer · <kbd>Esc</kbd> menu</span>
+		<span class="hint">Click or press a key or mouse button to bind it · hold Shift / Ctrl / Alt to see their layer · <kbd>Esc</kbd> menu</span>
 	</header>
 
 	<nav class="layers" aria-label="Modifier layers">
@@ -177,7 +186,7 @@
 		{/each}
 	</nav>
 
-	<KeyboardView map={$keymap} {layer} selected={$selectedKey} numpad={$view.numpad} {labels} onSelect={select} />
+	<KeyboardView map={$keymap} {layer} selected={$selectedKey} numpad={$view.numpad} mouse={$view.mouse} {labels} onSelect={select} onPress={press} />
 
 	<div class="panels">
 		<section class="panel">

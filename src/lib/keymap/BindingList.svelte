@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-06
+	//   last update     : 2026-12-07
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -12,17 +12,20 @@
 	// selects that key and shows its layer.
 	import { keymap, selectedKey, chosenLayer } from './store';
 	import { LAYERS, layerId, layerTitle, type Binding } from './keymap';
-	import { keyLabel, keyboardKeys } from './keyboards';
+	import { keyLabel, keyboardKeys, MOUSE_CODES } from './keyboards';
 
 	export let labels: Map<string, string> | null = null;
 
 	let search = '';
 	$: locale = typeof navigator === 'undefined' ? undefined : navigator.language;
-	// keys in keyboard order (top-left to bottom-right), then layers in LAYERS order
-	const ORDER = new Map(keyboardKeys('iso', true).concat(keyboardKeys('ansi', true)).sort((a, b) => a.y - b.y || a.x - b.x).map((k, i) => [k.code, i]));
+	// keys in keyboard order (top-left to bottom-right), then the mouse (buttons 1 … 8, the
+	// wheel), then layers in LAYERS order
+	const ORDER = new Map(
+		[...keyboardKeys('iso', true).concat(keyboardKeys('ansi', true)).sort((a, b) => a.y - b.y || a.x - b.x).map((k) => k.code), ...MOUSE_CODES].map((code, i) => [code, i])
+	);
 	const LAYER_ORDER = LAYERS.map(layerId);
 	const sort = (a: Binding, b: Binding) =>
-		(ORDER.get(a.key) ?? 999) - (ORDER.get(b.key) ?? 999) || LAYER_ORDER.indexOf(layerId(a.mods)) - LAYER_ORDER.indexOf(layerId(b.mods));
+		(ORDER.get(a.key) ?? 9999) - (ORDER.get(b.key) ?? 9999) || LAYER_ORDER.indexOf(layerId(a.mods)) - LAYER_ORDER.indexOf(layerId(b.mods));
 	const caps = (b: Binding) => [...b.mods.map(layerTitle), keyLabel(b.key, labels, locale)];
 
 	$: words = search.toLowerCase().split(/\s+/).filter(Boolean);

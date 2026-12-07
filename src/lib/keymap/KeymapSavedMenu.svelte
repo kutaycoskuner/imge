@@ -2,7 +2,7 @@
 	// -----------------------------------------------------------------------------------------
 	//   author          : Kutay Coskuner
 	//   ai-contributors : Claude Opus 5.5 (claude-opus-5-5)
-	//   last update     : 2026-11-23
+	//   last update     : 2026-12-07
 	//   disclaimer      : Provided as is, without warranty of any kind; use at your own risk.
 	//                     Check outputs before relying on them.
 	// -----------------------------------------------------------------------------------------
@@ -10,7 +10,7 @@
 	// routes/keyboard_layout/+page.svelte): the profiles, layouts saved in this browser
 	// ("loadouts") to switch between (also in the Config tab's switch). On top: save the open
 	// layout as a profile under a name (a name already saved offers to save over it). Below:
-	// the profiles, last saved first, each with what it holds and when it was saved, and
+	// the profiles, in the order made (newest first), each with what it holds and when it was saved, and
 	// switch / save over / rename / download / delete; the active one (which takes the open
 	// layout's changes) is marked. Switching closes the menu. Rules: ./saved.ts, storing and
 	// questions: ./store.ts.
